@@ -1,4 +1,4 @@
-# Quantum Simulation Multi-Stack Benchmark
+# Performance Comparison of Rust and Python for Quantum Algorithm Simulation
 
 ![Rust](https://img.shields.io/badge/Rust-1.99+-000000?logo=rust&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
