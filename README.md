@@ -7,11 +7,11 @@
 ![REVTeX](https://img.shields.io/badge/Paper-REVTeX_4.2_(APS/PRA)-005A9C)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-A reproducible quantum simulation benchmark comparing a zero-matrix-allocation
-bitwise statevector engine in pure **Rust** against **Qiskit** (`Statevector` &
-`AerSimulator`) and **PennyLane** (`default.qubit` & `lightning.qubit`),
-accompanied by an APS **REVTeX 4.2** report complete with mathematical and
-circuit appendices.
+A reproducible benchmark comparing a zero-matrix-allocation bitwise statevector
+engine in pure **Rust** against **Python** quantum simulation using the
+**Qiskit** (`Statevector` & `AerSimulator`) and **PennyLane** (`default.qubit`
+& `lightning.qubit`) libraries, accompanied by an APS **REVTeX 4.2** report
+complete with mathematical and circuit appendices.
 
 ## Documents
 

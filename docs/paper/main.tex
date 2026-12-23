@@ -30,23 +30,24 @@
 \date{\today}
 
 \begin{abstract}
-High-level quantum software frameworks accelerate algorithm prototyping, yet
-their circuit-building abstractions and runtime dispatch obscure the underlying
-unitary structure and cost of statevector evolution. Moreover, subtle
-differences in qubit-ordering conventions and global phase handling can break
-strict mathematical equivalence across ecosystems. To address this gap, we
-present a unified simulation study that translates textbook Dirac formalism
-directly into zero-matrix-allocation bitwise kernels in pure Rust and aligns
-them exactly with circuit-centric (Qiskit) and differentiable-programming
-(PennyLane) paradigms. Through explicit bit-reversal mapping and identical
-gate decompositions, all three stacks realize the same quantum evolutions
-across entanglement preparation, amplitude amplification, Fourier
+Python libraries have become the standard interface for quantum algorithm
+prototyping, yet their circuit-building abstractions and runtime dispatch
+obscure the underlying unitary structure and intrinsic cost of statevector
+evolution. Moreover, subtle differences in qubit-ordering conventions and
+global phase handling can break strict mathematical equivalence across
+implementations. To compare compiled and interpreted paradigms fairly, we
+present a unified study contrasting native Rust against Python quantum
+simulation (represented by the Qiskit and PennyLane libraries) on identical
+algorithms translated directly from textbook Dirac formalism. Through
+zero-matrix-allocation bitwise kernels in Rust, explicit bit-reversal mapping,
+and aligned gate decompositions, both languages realize the same quantum
+evolutions across entanglement preparation, amplitude amplification, Fourier
 transformation, and variational differentiation. Separating circuit
 construction from pure state evolution reveals distinct operational regimes
-governed by framework dispatch, cache locality, thread-pool synchronization,
-and automatic differentiation ergonomics. These insights establish a principled
-perspective for selecting quantum simulation architectures aligned with the
-structure of the task at hand.
+governed by dispatch overhead, cache locality, thread-pool synchronization,
+and automatic differentiation ergonomics. These insights offer a principled
+perspective for choosing between Rust and Python across quantum simulation
+workflows.
 \end{abstract}
 
 \maketitle
@@ -63,15 +64,15 @@ small pedagogical circuits to deep search routines and hybrid variational
 loops, the software layer mediating between mathematical equations and machine
 instructions has become just as consequential as the algorithms themselves.
 
-Modern quantum toolkits embody markedly different programming philosophies.
-Circuit-oriented ecosystems such as Qiskit~\cite{javadiabhari2024qiskit}
-organize computation around explicit circuit objects, transpilation passes,
-and device backends tailored to hardware execution. In contrast,
-differentiable-programming frameworks such as
-PennyLane~\cite{bergholm2018pennylane} treat quantum circuits as composable,
+Comparing Rust against Python brings two distinct programming philosophies
+into focus. In Python, the dominant quantum libraries illustrate complementary
+approaches to high-level algorithm design: Qiskit~\cite{javadiabhari2024qiskit}
+organizes computation around explicit circuit objects, transpilation passes,
+and device backends tailored to hardware execution, whereas
+PennyLane~\cite{bergholm2018pennylane} treats quantum circuits as composable,
 differentiable nodes that integrate naturally with analytic gradient schemes
 such as the parameter-shift rule~\cite{schuld2019evaluating}. While these
-high-level abstractions dramatically improve developer productivity, they also
+Python libraries dramatically improve developer productivity, they also
 introduce layers of object construction, convention translation, and runtime
 dispatch that can mask where computational effort actually resides.
 
@@ -85,21 +86,22 @@ forms~\cite{rayon_rs}) creates a transparent baseline that reflects the
 intrinsic memory traffic and arithmetic cost of unitary evolution itself, free
 from interpreted-language orchestration.
 
-In this paper, we follow the complete trajectory from mathematical convention
-to practical execution across four canonical workloads: Bell-state
-entanglement, Grover's search~\cite{grover1996fast}, the quantum Fourier
-transform (QFT), and a parameterized variational circuit with analytic
-gradients. Rather than treating simulation as a simple speed contest, we use
-exact cross-stack alignment to uncover which ecosystem truly excels in each
-regime: separating setup overhead from gate evolution, exposing where
-parallelism helps or hinders, and weighing raw execution efficiency against
-differentiation ergonomics. Section~\ref{sec:formulation} outlines the
-conceptual basis for fair comparison; Sec.~\ref{sec:setup} describes the
-testbed and equivalence checks; Sec.~\ref{sec:results} presents the narrative
-analysis of which simulator performs better and why; and
-Sec.~\ref{sec:conclusion} closes with practical guidance for choosing among
-the three paradigms. Detailed mathematical derivations and quantum circuit
-diagrams are collected in Appendices~\ref{app:bitwise} and~\ref{app:circuits}.
+In this paper, we compare Rust and Python along the complete trajectory from
+mathematical convention to practical execution across four canonical
+workloads: Bell-state entanglement, Grover's search~\cite{grover1996fast}, the
+quantum Fourier transform (QFT), and a parameterized variational circuit with
+analytic gradients. Rather than treating simulation as a simple speed contest,
+we use exact alignment between Rust and two widely adopted Python libraries
+(Qiskit and PennyLane) to uncover which language excels in each regime:
+separating setup overhead from gate evolution, exposing where parallelism helps
+or hinders, and weighing raw execution efficiency against library ergonomics.
+Section~\ref{sec:formulation} outlines the conceptual basis for fair
+comparison; Sec.~\ref{sec:setup} describes the testbed and equivalence
+checks; Sec.~\ref{sec:results} presents the narrative analysis of where Rust
+or Python performs better and why; and Sec.~\ref{sec:conclusion} closes with
+practical guidance for choosing between them. Detailed mathematical derivations
+and quantum circuit diagrams are collected in Appendices~\ref{app:bitwise}
+and~\ref{app:circuits}.
 
 \section{\label{sec:formulation}Conceptual Basis for Fair Comparison}
 
@@ -140,15 +142,16 @@ outweighs the arithmetic itself; accordingly, our core comparison stays on
 the CPU, while GPU-accelerated backends remain naturally suited to larger
 memory-bound registers.
 
-We evaluate six simulator configurations spanning three software philosophies:
-sequential pure Rust, parallel pure Rust (Rayon), Qiskit with its lightweight
-Statevector engine, Qiskit with its compiled C++ Aer backend, PennyLane with
-its Python-native default engine, and PennyLane with its compiled C++ Lightning
-engine. Every measurement begins with untimed warm-up passes so caches and
-thread pools stabilize before timing starts. Crucially, each run separates
-preparation cost (building circuit objects or allocating memory) from pure
-unitary evolution. Progressive skip thresholds and per-configuration time caps
-prevent exponentially deep Grover circuits from stalling the overall sweep.
+We evaluate six simulator configurations spanning the two languages:
+sequential pure Rust and parallel pure Rust (Rayon) on the native side, and
+Python represented by two libraries across four backends, namely Qiskit
+(Statevector and compiled C++ Aer) and PennyLane (Python-native default and
+compiled C++ Lightning). Every measurement begins with untimed warm-up passes
+so caches and thread pools stabilize before timing starts. Crucially, each run
+separates preparation cost (building circuit objects or allocating memory) from
+pure unitary evolution. Progressive skip thresholds and per-configuration time
+caps prevent exponentially deep Grover circuits from stalling the overall
+sweep.
 
 Before interpreting any runtime curve, we verified that every simulator
 reproduces exact analytical solutions across sixteen validation cases spanning
@@ -216,20 +219,20 @@ pure-Python and NumPy backends once registers move beyond toy sizes.
 
 \subsection{Hidden Costs: Circuit Construction vs.\ Pure Simulation}
 
-To explain why Python ecosystems lag on small and mid-sized workloads,
+To explain why Python libraries lag on small and mid-sized workloads,
 Fig.~\ref{fig:overhead} separates pure gate execution (solid curves) from
-preparation overhead (dashed curves). The contrast between the three
-architectures is sharp. In Rust, allocating the statevector buffer remains
-negligible relative to gate execution across both algorithms. Qiskit follows a
-different pattern: assembling and validating circuit objects scales steadily
-with circuit depth, consuming a substantial share of total runtime on deep
-Grover circuits even when Aer executes the underlying math in C++. PennyLane
-exhibits a third signature: its device and node setup stays remarkably flat
-across circuit sizes, showing that its small-circuit penalty arises chiefly
-from per-call Python dispatch rather than device instantiation. Practically,
-whenever a workflow builds thousands of distinct circuits inside a loop,
-object creation and dispatch overhead can quietly dominate total wall-clock
-time.
+preparation overhead (dashed curves). The contrast between Rust and Python is
+sharp. In Rust, allocating the statevector buffer remains negligible relative
+to gate execution across both algorithms. Within Python, the two libraries
+show distinct overhead signatures: Qiskit's circuit-object assembly and
+validation scale steadily with circuit depth, consuming a substantial share
+of total runtime on deep Grover circuits even when Aer executes the
+underlying math in C++, whereas PennyLane's device and node setup stays
+remarkably flat across circuit sizes, showing that its small-circuit penalty
+arises chiefly from per-call Python dispatch rather than device instantiation.
+Practically, whenever a Python workflow builds thousands of distinct circuits
+inside a loop, object creation and dispatch overhead can quietly dominate
+total wall-clock time.
 
 \begin{figure*}[t]
   \includegraphics[width=0.90\textwidth]{fig2_overhead_curves.pdf}
@@ -294,12 +297,13 @@ device.
 
 Yet declaring Rust the universal winner for variational algorithms would miss
 what researchers value most. In Rust, every observable and analytic gradient
-rule had to be derived and coded explicitly. In PennyLane, the same gradient
-requires only a concise declarative expression, enabling rapid iteration over
-ans\"atze, cost functions, and optimizers. Qiskit, in turn, becomes the clear
-choice the moment a circuit must be transpiled onto realistic hardware
-topologies or submitted to cloud quantum processors. Table~\ref{tab:decision}
-distills these complementary strengths into a concise selection guide.
+rule had to be derived and coded explicitly. In Python, the library ecosystem
+changes the equation: PennyLane expresses the same gradient in a concise
+declarative form for rapid iteration over ans\"atze, cost functions, and
+optimizers, while Qiskit becomes the clear choice the moment a circuit must be
+transpiled onto realistic hardware topologies or submitted to cloud quantum
+processors. Table~\ref{tab:decision} distills these complementary strengths
+of Rust and Python into a concise selection guide.
 
 \begin{table*}[t]
 \caption{\label{tab:key-numbers}Representative mean total runtimes (ms) across
@@ -329,37 +333,44 @@ Variational (1000 steps)   & 0.4031  & \multicolumn{1}{c}{---} & 2861.42 & 5876.
 \end{table*}
 
 \begin{table*}[t]
-\caption{\label{tab:decision}Practical guide to choosing the best quantum
-simulation stack based on workload structure and register scale.}
+\caption{\label{tab:decision}Practical guide to choosing between Rust and
+Python (via Qiskit or PennyLane) based on workload structure and register
+scale.}
 \begin{ruledtabular}
 \begin{tabular}{lll}
 What you are building & Best choice & Why it wins here \\
 \colrule
-Fast small loops ($n \le 8$)      & Sequential Rust      & Sub-microsecond speed; no Python overhead \\
-Heavy CPU simulation ($14$--$20$) & Sequential/Par Rust  & Consistently fastest; minimal memory footprint \\
-Hardware \& circuit compilation   & Qiskit (Aer / Cloud) & Best transpiler and real-device ecosystem \\
-Rapid QML / VQE research          & PennyLane            & Effortless automatic differentiation \\
-Very large scale ($22$--$26$)     & GPU backends         & Video memory bandwidth outperforms CPU cache \\
+Fast small loops ($n \le 8$)      & Rust (sequential)            & Sub-microsecond speed; no Python overhead \\
+Heavy CPU simulation ($14$--$20$) & Rust (sequential / parallel) & Consistently fastest; minimal memory footprint \\
+Hardware \& circuit compilation   & Python (Qiskit Aer / Cloud)  & Best transpiler and real-device ecosystem \\
+Rapid QML / VQE research          & Python (PennyLane)           & Effortless automatic differentiation \\
+Very large scale ($22$--$26$)     & GPU-accelerated backends     & Video memory bandwidth outperforms CPU cache \\
 \end{tabular}
 \end{ruledtabular}
 \end{table*}
 
 \section{\label{sec:conclusion}Conclusion}
 
-There is no single ``best'' quantum simulator for every project, only the
-right match between a tool's architecture and your scientific goal. By
-aligning Rust, Qiskit, and PennyLane on identical mathematical definitions and
-verifying their agreement near machine precision, we separated intrinsic
-algorithmic cost from framework overhead. Sequential Rust excels whenever
-registers remain cache-resident and call latency matters, while parallel Rust
-pulls ahead once statevectors grow large enough to keep multiple cores busy.
-Qiskit Aer and PennyLane Lightning recover much of that speed inside Python
-while delivering mature circuit compilers, hardware connectivity, and
-effortless automatic differentiation. Recognizing these boundaries lets
-researchers prototype freely in Python, compile confidently with Qiskit, and
-turn to lean native Rust whenever raw execution performance becomes the
-limiting factor. All source code, validation reports, and plotting scripts
-for reproducing this study are available on GitHub at
+Comparing Rust and Python does not crown a single universal winner; it maps
+each language to the scientific task it serves best. By aligning native Rust
+with Python's Qiskit and PennyLane libraries on identical mathematical
+definitions and verifying their agreement near machine precision, we separated
+intrinsic algorithmic cost from framework overhead. Sequential Rust excels
+whenever registers remain cache-resident and call latency matters, while
+parallel Rust pulls ahead once statevectors grow large enough to keep
+multiple cores busy. Python recovers much of that raw speed through compiled
+C++ backends such as Qiskit Aer and PennyLane Lightning while delivering
+mature circuit compilers, hardware connectivity, and effortless automatic
+differentiation. Recognizing these boundaries lets researchers prototype
+freely in Python and turn to lean native Rust whenever raw execution
+performance becomes the limiting factor.
+
+\section*{Data Availability}
+
+All Rust and Python source code (including the Qiskit and PennyLane
+implementations), numerical equivalence validation reports, benchmark
+datasets, and figure-generation scripts supporting the findings of this study
+are openly available on GitHub at
 \url{https://github.com/xysilverberg/quantum-formulation-bench}.
 
 \begin{acknowledgments}
