@@ -23,7 +23,8 @@
 
 \title{Performance Comparison of Rust and Python for Quantum Algorithm Simulation}
 
-\author{Hendra}
+\author{xysilverberg}
+\homepage{https://github.com/xysilverberg/quantum-formulation-bench}
 \affiliation{Independent Research, Quantum Algorithms \& Scientific Software Engineering}
 
 \date{\today}
@@ -79,8 +80,8 @@ offers a clean lens through which to see past those layers. Every elementary
 gate acts only on a single qubit or a small subset of qubits, partitioning the
 full statevector into independent amplitude pairs without ever assembling a
 dense operator matrix. Implementing these exact in-place bitwise updates
-directly in compiled Rust---in both sequential and Rayon-parallel
-forms~\cite{rayon_rs}---creates a transparent baseline that reflects the
+directly in compiled Rust (in both sequential and Rayon-parallel
+forms~\cite{rayon_rs}) creates a transparent baseline that reflects the
 intrinsic memory traffic and arithmetic cost of unitary evolution itself, free
 from interpreted-language orchestration.
 
@@ -90,7 +91,7 @@ entanglement, Grover's search~\cite{grover1996fast}, the quantum Fourier
 transform (QFT), and a parameterized variational circuit with analytic
 gradients. Rather than treating simulation as a simple speed contest, we use
 exact cross-stack alignment to uncover which ecosystem truly excels in each
-regime---separating setup overhead from gate evolution, exposing where
+regime: separating setup overhead from gate evolution, exposing where
 parallelism helps or hinders, and weighing raw execution efficiency against
 differentiation ergonomics. Section~\ref{sec:formulation} outlines the
 conceptual basis for fair comparison; Sec.~\ref{sec:setup} describes the
@@ -115,7 +116,7 @@ grows sufficiently large, these independent pair updates can also be
 distributed across multiple processor cores using Rayon~\cite{rayon_rs}.
 
 Meaningful comparison across ecosystems demands more than efficient
-arithmetic---it requires guaranteeing that every simulator evolves the exact
+arithmetic; it requires guaranteeing that every simulator evolves the exact
 same mathematical state. Two quiet differences routinely undermine cross-stack
 studies. First, qubit ordering conventions differ between big-endian tools
 (our Rust implementation and PennyLane) and little-endian tools (Qiskit).
@@ -145,7 +146,7 @@ Statevector engine, Qiskit with its compiled C++ Aer backend, PennyLane with
 its Python-native default engine, and PennyLane with its compiled C++ Lightning
 engine. Every measurement begins with untimed warm-up passes so caches and
 thread pools stabilize before timing starts. Crucially, each run separates
-preparation cost---building circuit objects or allocating memory---from pure
+preparation cost (building circuit objects or allocating memory) from pure
 unitary evolution. Progressive skip thresholds and per-configuration time caps
 prevent exponentially deep Grover circuits from stalling the overall sweep.
 
@@ -202,15 +203,15 @@ Equally instructive is the behavior of multi-threading in Rust. More cores do
 not automatically yield faster simulation. Across medium-sized registers,
 activating parallel execution introduces barrier and synchronization overhead
 after every single gate that overwhelms the modest arithmetic performed on
-cache-resident amplitudes. Only on the largest tested QFT instances---where
-each gate sweeps across a vector large enough to saturate per-core cache---does
+cache-resident amplitudes. Only on the largest tested QFT instances, where
+each gate sweeps across a vector large enough to saturate per-core cache, does
 arithmetic work finally amortize thread coordination, allowing parallel Rust
 to overtake sequential Rust and claim the overall lead (see
 Table~\ref{tab:key-numbers}). On Grover's search throughout the tested range,
 the statevector remains compact while the circuit repeats many deep
 iterations; thread synchronization dominates every step, leaving sequential
 Rust cleanly ahead of every rival. Among Python-hosted tools, the compiled C++
-engines---Qiskit Aer and PennyLane Lightning---consistently outclass
+engines, Qiskit Aer and PennyLane Lightning, consistently outclass
 pure-Python and NumPy backends once registers move beyond toy sizes.
 
 \subsection{Hidden Costs: Circuit Construction vs.\ Pure Simulation}
@@ -345,7 +346,7 @@ Very large scale ($22$--$26$)     & GPU backends         & Video memory bandwidt
 
 \section{\label{sec:conclusion}Conclusion}
 
-There is no single ``best'' quantum simulator for every project---only the
+There is no single ``best'' quantum simulator for every project, only the
 right match between a tool's architecture and your scientific goal. By
 aligning Rust, Qiskit, and PennyLane on identical mathematical definitions and
 verifying their agreement near machine precision, we separated intrinsic
@@ -357,7 +358,9 @@ while delivering mature circuit compilers, hardware connectivity, and
 effortless automatic differentiation. Recognizing these boundaries lets
 researchers prototype freely in Python, compile confidently with Qiskit, and
 turn to lean native Rust whenever raw execution performance becomes the
-limiting factor.
+limiting factor. All source code, validation reports, and plotting scripts
+for reproducing this study are available on GitHub at
+\url{https://github.com/xysilverberg/quantum-formulation-bench}.
 
 \begin{acknowledgments}
 The author gratefully acknowledges the assistance of Antigravity in developing

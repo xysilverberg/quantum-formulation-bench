@@ -25,7 +25,7 @@ circuit appendices.
 - **Exact Cross-Stack Equivalence (16/16 checks passed):**
   Four Bell states, Grover's search (`n = 3, 4, 6`), QFT (`n = 2, 4, 6`), and a
   parameterized two-qubit variational circuit with analytic parameter-shift
-  gradients across six angles — state fidelity `F >= 1 - 1.8e-14`, maximum
+  gradients across six angles, achieving state fidelity `F >= 1 - 1.8e-14`, maximum
   probability error `<= 3.7e-14`.
 - **Zero-Matrix-Allocation Rust Engine (`rust_qsim/`):**
   In-place bitwise updates with both sequential (`rust_seq`) and Rayon
