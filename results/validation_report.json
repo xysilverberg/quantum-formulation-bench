@@ -1,0 +1,1058 @@
+{
+  "tolerance": 1e-12,
+  "fidelity_min": 0.999999999999,
+  "lightning_available": true,
+  "tests": [
+    {
+      "case": "bell_00",
+      "passed": true,
+      "comparisons": {
+        "rust_seq_vs_rust_par": {
+          "fidelity": 1.0000000000000004,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_analytic": {
+          "fidelity": 1.0,
+          "l2_error": 1.5700924586837752e-16,
+          "l2_error_phase_aligned": 1.5700924586837752e-16,
+          "max_prob_error": 2.220446049250313e-16,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_statevector": {
+          "fidelity": 1.0,
+          "l2_error": 1.5700924586837752e-16,
+          "l2_error_phase_aligned": 1.5700924586837752e-16,
+          "max_prob_error": 2.220446049250313e-16,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_aer": {
+          "fidelity": 1.0,
+          "l2_error": 1.1102230246251565e-16,
+          "l2_error_phase_aligned": 1.1102230246251565e-16,
+          "max_prob_error": 2.220446049250313e-16,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_default": {
+          "fidelity": 1.0,
+          "l2_error": 1.5700924586837752e-16,
+          "l2_error_phase_aligned": 1.5700924586837752e-16,
+          "max_prob_error": 2.220446049250313e-16,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_lightning": {
+          "fidelity": 1.0,
+          "l2_error": 1.5700924586837752e-16,
+          "l2_error_phase_aligned": 1.5700924586837752e-16,
+          "max_prob_error": 2.220446049250313e-16,
+          "passed": true
+        }
+      }
+    },
+    {
+      "case": "bell_01",
+      "passed": true,
+      "comparisons": {
+        "rust_seq_vs_rust_par": {
+          "fidelity": 1.0000000000000004,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_analytic": {
+          "fidelity": 1.0,
+          "l2_error": 1.5700924586837752e-16,
+          "l2_error_phase_aligned": 1.5700924586837752e-16,
+          "max_prob_error": 2.220446049250313e-16,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_statevector": {
+          "fidelity": 1.0,
+          "l2_error": 1.5700924586837752e-16,
+          "l2_error_phase_aligned": 1.5700924586837752e-16,
+          "max_prob_error": 2.220446049250313e-16,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_aer": {
+          "fidelity": 1.0,
+          "l2_error": 1.1102230246251565e-16,
+          "l2_error_phase_aligned": 1.1102230246251565e-16,
+          "max_prob_error": 2.220446049250313e-16,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_default": {
+          "fidelity": 1.0,
+          "l2_error": 1.5700924586837752e-16,
+          "l2_error_phase_aligned": 1.5700924586837752e-16,
+          "max_prob_error": 2.220446049250313e-16,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_lightning": {
+          "fidelity": 1.0,
+          "l2_error": 1.5700924586837752e-16,
+          "l2_error_phase_aligned": 1.5700924586837752e-16,
+          "max_prob_error": 2.220446049250313e-16,
+          "passed": true
+        }
+      }
+    },
+    {
+      "case": "bell_10",
+      "passed": true,
+      "comparisons": {
+        "rust_seq_vs_rust_par": {
+          "fidelity": 1.0000000000000004,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_analytic": {
+          "fidelity": 1.0,
+          "l2_error": 1.5700924586837752e-16,
+          "l2_error_phase_aligned": 1.5700924586837752e-16,
+          "max_prob_error": 2.220446049250313e-16,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_statevector": {
+          "fidelity": 1.0,
+          "l2_error": 1.5700924586837752e-16,
+          "l2_error_phase_aligned": 1.5700924586837752e-16,
+          "max_prob_error": 2.220446049250313e-16,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_aer": {
+          "fidelity": 1.0,
+          "l2_error": 1.6529836499704674e-16,
+          "l2_error_phase_aligned": 1.1102230246251565e-16,
+          "max_prob_error": 2.220446049250313e-16,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_default": {
+          "fidelity": 1.0,
+          "l2_error": 1.5700924586837752e-16,
+          "l2_error_phase_aligned": 1.5700924586837752e-16,
+          "max_prob_error": 2.220446049250313e-16,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_lightning": {
+          "fidelity": 1.0,
+          "l2_error": 1.5700924586837752e-16,
+          "l2_error_phase_aligned": 1.5700924586837752e-16,
+          "max_prob_error": 2.220446049250313e-16,
+          "passed": true
+        }
+      }
+    },
+    {
+      "case": "bell_11",
+      "passed": true,
+      "comparisons": {
+        "rust_seq_vs_rust_par": {
+          "fidelity": 1.0000000000000004,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_analytic": {
+          "fidelity": 1.0,
+          "l2_error": 1.5700924586837752e-16,
+          "l2_error_phase_aligned": 1.5700924586837752e-16,
+          "max_prob_error": 2.220446049250313e-16,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_statevector": {
+          "fidelity": 1.0,
+          "l2_error": 1.5700924586837752e-16,
+          "l2_error_phase_aligned": 1.5700924586837752e-16,
+          "max_prob_error": 2.220446049250313e-16,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_aer": {
+          "fidelity": 1.0,
+          "l2_error": 1.6529836499704674e-16,
+          "l2_error_phase_aligned": 1.1102230246251565e-16,
+          "max_prob_error": 2.220446049250313e-16,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_default": {
+          "fidelity": 1.0,
+          "l2_error": 1.5700924586837752e-16,
+          "l2_error_phase_aligned": 1.5700924586837752e-16,
+          "max_prob_error": 2.220446049250313e-16,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_lightning": {
+          "fidelity": 1.0,
+          "l2_error": 1.5700924586837752e-16,
+          "l2_error_phase_aligned": 1.5700924586837752e-16,
+          "max_prob_error": 2.220446049250313e-16,
+          "passed": true
+        }
+      }
+    },
+    {
+      "case": "grover_n3_target5",
+      "passed": true,
+      "comparisons": {
+        "rust_seq_vs_rust_par": {
+          "fidelity": 1.000000000000003,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_statevector": {
+          "fidelity": 0.9999999999999976,
+          "l2_error": 2.893643555488123e-15,
+          "l2_error_phase_aligned": 2.893643555488123e-15,
+          "max_prob_error": 5.440092820663267e-15,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_aer": {
+          "fidelity": 1.0000000000000009,
+          "l2_error": 1.8526718076108747e-15,
+          "l2_error_phase_aligned": 1.2678162308070799e-15,
+          "max_prob_error": 2.1094237467877974e-15,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_default": {
+          "fidelity": 0.9999999999999993,
+          "l2_error": 1.9840383598441515e-15,
+          "l2_error_phase_aligned": 1.9840383598441515e-15,
+          "max_prob_error": 3.6637359812630166e-15,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_lightning": {
+          "fidelity": 0.9999999999999956,
+          "l2_error": 3.820905566803896e-15,
+          "l2_error_phase_aligned": 3.820905566803896e-15,
+          "max_prob_error": 7.105427357601002e-15,
+          "passed": true
+        }
+      },
+      "analytic_check": {
+        "iterations": 2,
+        "p_target_analytic": 0.9453124999999999,
+        "p_target_rust": 0.9453125000000014,
+        "abs_error": 1.5543122344752192e-15,
+        "passed": true
+      }
+    },
+    {
+      "case": "grover_n4_target11",
+      "passed": true,
+      "comparisons": {
+        "rust_seq_vs_rust_par": {
+          "fidelity": 1.0000000000000058,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_statevector": {
+          "fidelity": 0.9999999999999925,
+          "l2_error": 6.833027210964151e-15,
+          "l2_error_phase_aligned": 6.8278435228637705e-15,
+          "max_prob_error": 1.2989609388114332e-14,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_aer": {
+          "fidelity": 1.0000000000000018,
+          "l2_error": 3.104075489004082e-15,
+          "l2_error_phase_aligned": 2.009684699019425e-15,
+          "max_prob_error": 3.6637359812630166e-15,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_default": {
+          "fidelity": 0.9999999999999982,
+          "l2_error": 3.8415223224812016e-15,
+          "l2_error_phase_aligned": 3.8415223224812016e-15,
+          "max_prob_error": 7.327471962526033e-15,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_lightning": {
+          "fidelity": 0.9999999999999982,
+          "l2_error": 3.8369259945808795e-15,
+          "l2_error_phase_aligned": 3.8369259945808795e-15,
+          "max_prob_error": 7.327471962526033e-15,
+          "passed": true
+        }
+      },
+      "analytic_check": {
+        "iterations": 3,
+        "p_target_analytic": 0.9613189697265625,
+        "p_target_rust": 0.9613189697265653,
+        "abs_error": 2.7755575615628914e-15,
+        "passed": true
+      }
+    },
+    {
+      "case": "grover_n6_target42",
+      "passed": true,
+      "comparisons": {
+        "rust_seq_vs_rust_par": {
+          "fidelity": 1.0000000000000195,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_statevector": {
+          "fidelity": 0.9999999999999822,
+          "l2_error": 1.8606954045077723e-14,
+          "l2_error_phase_aligned": 1.8597869212719833e-14,
+          "max_prob_error": 3.697042672001771e-14,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_aer": {
+          "fidelity": 1.0000000000000084,
+          "l2_error": 7.467238149120738e-15,
+          "l2_error_phase_aligned": 5.6608115121113305e-15,
+          "max_prob_error": 1.099120794378905e-14,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_default": {
+          "fidelity": 0.9999999999999964,
+          "l2_error": 1.1576015058013024e-14,
+          "l2_error_phase_aligned": 1.1576015058013024e-14,
+          "max_prob_error": 2.298161660974074e-14,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_lightning": {
+          "fidelity": 0.9999999999999958,
+          "l2_error": 1.1790355183414446e-14,
+          "l2_error_phase_aligned": 1.1790355183414446e-14,
+          "max_prob_error": 2.3425705819590803e-14,
+          "passed": true
+        }
+      },
+      "analytic_check": {
+        "iterations": 6,
+        "p_target_analytic": 0.9965856807867991,
+        "p_target_rust": 0.9965856807868088,
+        "abs_error": 9.658940314238862e-15,
+        "passed": true
+      }
+    },
+    {
+      "case": "qft_n2_init1",
+      "passed": true,
+      "comparisons": {
+        "rust_seq_vs_rust_par": {
+          "fidelity": 1.0000000000000009,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_numpy_ifft": {
+          "fidelity": 1.0000000000000004,
+          "l2_error": 2.2622667018864187e-16,
+          "l2_error_phase_aligned": 2.2414539129876595e-16,
+          "max_prob_error": 1.1102230246251565e-16,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_statevector": {
+          "fidelity": 1.0,
+          "l2_error": 4.440892098500626e-16,
+          "l2_error_phase_aligned": 4.440892098500626e-16,
+          "max_prob_error": 2.220446049250313e-16,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_aer": {
+          "fidelity": 1.0000000000000004,
+          "l2_error": 2.9825041104932014e-16,
+          "l2_error_phase_aligned": 2.7194799110210365e-16,
+          "max_prob_error": 2.220446049250313e-16,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_default": {
+          "fidelity": 1.0,
+          "l2_error": 4.440892098500626e-16,
+          "l2_error_phase_aligned": 4.440892098500626e-16,
+          "max_prob_error": 2.220446049250313e-16,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_lightning": {
+          "fidelity": 1.0,
+          "l2_error": 4.440892098500626e-16,
+          "l2_error_phase_aligned": 4.440892098500626e-16,
+          "max_prob_error": 2.220446049250313e-16,
+          "passed": true
+        }
+      }
+    },
+    {
+      "case": "qft_n4_init5",
+      "passed": true,
+      "comparisons": {
+        "rust_seq_vs_rust_par": {
+          "fidelity": 1.0000000000000009,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_numpy_ifft": {
+          "fidelity": 1.0000000000000004,
+          "l2_error": 2.2821831092543767e-16,
+          "l2_error_phase_aligned": 2.233254961394511e-16,
+          "max_prob_error": 2.7755575615628914e-17,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_statevector": {
+          "fidelity": 0.9999999999999996,
+          "l2_error": 5.721958498152797e-16,
+          "l2_error_phase_aligned": 5.711114367127757e-16,
+          "max_prob_error": 9.71445146547012e-17,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_aer": {
+          "fidelity": 1.0,
+          "l2_error": 4.566766440683558e-16,
+          "l2_error_phase_aligned": 3.6953262952093304e-16,
+          "max_prob_error": 8.326672684688674e-17,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_default": {
+          "fidelity": 0.9999999999999996,
+          "l2_error": 5.721958498152797e-16,
+          "l2_error_phase_aligned": 5.711114367127757e-16,
+          "max_prob_error": 9.71445146547012e-17,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_lightning": {
+          "fidelity": 0.9999999999999996,
+          "l2_error": 5.721958498152797e-16,
+          "l2_error_phase_aligned": 5.711114367127757e-16,
+          "max_prob_error": 9.71445146547012e-17,
+          "passed": true
+        }
+      }
+    },
+    {
+      "case": "qft_n6_init19",
+      "passed": true,
+      "comparisons": {
+        "rust_seq_vs_rust_par": {
+          "fidelity": 1.0000000000000018,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_numpy_ifft": {
+          "fidelity": 1.0000000000000009,
+          "l2_error": 4.98511768477299e-16,
+          "l2_error_phase_aligned": 4.741704756320112e-16,
+          "max_prob_error": 2.0816681711721685e-17,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_statevector": {
+          "fidelity": 0.9999999999999996,
+          "l2_error": 9.920222133925954e-16,
+          "l2_error_phase_aligned": 9.90659895539886e-16,
+          "max_prob_error": 3.8163916471489756e-17,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_aer": {
+          "fidelity": 1.0000000000000009,
+          "l2_error": 7.165886125461897e-16,
+          "l2_error_phase_aligned": 5.812898731790856e-16,
+          "max_prob_error": 4.163336342344337e-17,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_default": {
+          "fidelity": 0.9999999999999996,
+          "l2_error": 9.920222133925954e-16,
+          "l2_error_phase_aligned": 9.90659895539886e-16,
+          "max_prob_error": 3.8163916471489756e-17,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_lightning": {
+          "fidelity": 0.9999999999999996,
+          "l2_error": 9.920222133925954e-16,
+          "l2_error_phase_aligned": 9.90659895539886e-16,
+          "max_prob_error": 3.8163916471489756e-17,
+          "passed": true
+        }
+      }
+    },
+    {
+      "case": "param_grad_theta_0.000",
+      "passed": true,
+      "comparisons": {
+        "rust_seq_vs_rust_par": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_analytic": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_statevector": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_aer": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_default": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_lightning": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        }
+      },
+      "analytic_check": {
+        "passed": true,
+        "gradients": {
+          "rust_seq": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 0.0,
+            "grad_z0_err": 0.0,
+            "passed": true
+          },
+          "rust_par": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 0.0,
+            "grad_z0_err": 0.0,
+            "passed": true
+          },
+          "qiskit_statevector": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 0.0,
+            "grad_z0_err": 0.0,
+            "passed": true
+          },
+          "qiskit_aer": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 0.0,
+            "grad_z0_err": 0.0,
+            "passed": true
+          },
+          "pennylane_default": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 0.0,
+            "grad_z0_err": 0.0,
+            "passed": true
+          },
+          "pennylane_lightning": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 0.0,
+            "grad_z0_err": 0.0,
+            "passed": true
+          }
+        }
+      }
+    },
+    {
+      "case": "param_grad_theta_0.785",
+      "passed": true,
+      "comparisons": {
+        "rust_seq_vs_rust_par": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_analytic": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_statevector": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_aer": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_default": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_lightning": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        }
+      },
+      "analytic_check": {
+        "passed": true,
+        "gradients": {
+          "rust_seq": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 1.1102230246251565e-16,
+            "grad_z0_err": 0.0,
+            "passed": true
+          },
+          "rust_par": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 1.1102230246251565e-16,
+            "grad_z0_err": 0.0,
+            "passed": true
+          },
+          "qiskit_statevector": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 1.1102230246251565e-16,
+            "grad_z0_err": 0.0,
+            "passed": true
+          },
+          "qiskit_aer": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 1.1102230246251565e-16,
+            "grad_z0_err": 0.0,
+            "passed": true
+          },
+          "pennylane_default": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 1.1102230246251565e-16,
+            "grad_z0_err": 1.1102230246251565e-16,
+            "passed": true
+          },
+          "pennylane_lightning": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 1.1102230246251565e-16,
+            "grad_z0_err": 1.1102230246251565e-16,
+            "passed": true
+          }
+        }
+      }
+    },
+    {
+      "case": "param_grad_theta_1.571",
+      "passed": true,
+      "comparisons": {
+        "rust_seq_vs_rust_par": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_analytic": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_statevector": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_aer": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_default": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_lightning": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        }
+      },
+      "analytic_check": {
+        "passed": true,
+        "gradients": {
+          "rust_seq": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 1.6081226496766364e-16,
+            "grad_z0_err": 0.0,
+            "passed": true
+          },
+          "rust_par": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 1.6081226496766364e-16,
+            "grad_z0_err": 0.0,
+            "passed": true
+          },
+          "qiskit_statevector": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 1.6081226496766364e-16,
+            "grad_z0_err": 0.0,
+            "passed": true
+          },
+          "qiskit_aer": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 1.6081226496766364e-16,
+            "grad_z0_err": 0.0,
+            "passed": true
+          },
+          "pennylane_default": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 1.6081226496766364e-16,
+            "grad_z0_err": 0.0,
+            "passed": true
+          },
+          "pennylane_lightning": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 1.6081226496766364e-16,
+            "grad_z0_err": 2.220446049250313e-16,
+            "passed": true
+          }
+        }
+      }
+    },
+    {
+      "case": "param_grad_theta_1.234",
+      "passed": true,
+      "comparisons": {
+        "rust_seq_vs_rust_par": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_analytic": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_statevector": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_aer": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_default": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_lightning": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        }
+      },
+      "analytic_check": {
+        "passed": true,
+        "gradients": {
+          "rust_seq": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 5.551115123125783e-17,
+            "grad_z0_err": 1.1102230246251565e-16,
+            "passed": true
+          },
+          "rust_par": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 5.551115123125783e-17,
+            "grad_z0_err": 1.1102230246251565e-16,
+            "passed": true
+          },
+          "qiskit_statevector": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 5.551115123125783e-17,
+            "grad_z0_err": 1.1102230246251565e-16,
+            "passed": true
+          },
+          "qiskit_aer": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 5.551115123125783e-17,
+            "grad_z0_err": 1.1102230246251565e-16,
+            "passed": true
+          },
+          "pennylane_default": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 5.551115123125783e-17,
+            "grad_z0_err": 1.1102230246251565e-16,
+            "passed": true
+          },
+          "pennylane_lightning": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 5.551115123125783e-17,
+            "grad_z0_err": 1.1102230246251565e-16,
+            "passed": true
+          }
+        }
+      }
+    },
+    {
+      "case": "param_grad_theta_3.142",
+      "passed": true,
+      "comparisons": {
+        "rust_seq_vs_rust_par": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_analytic": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_statevector": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_aer": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_default": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_lightning": {
+          "fidelity": 1.0,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        }
+      },
+      "analytic_check": {
+        "passed": true,
+        "gradients": {
+          "rust_seq": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 0.0,
+            "grad_z0_err": 9.957992501029599e-17,
+            "passed": true
+          },
+          "rust_par": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 0.0,
+            "grad_z0_err": 9.957992501029599e-17,
+            "passed": true
+          },
+          "qiskit_statevector": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 0.0,
+            "grad_z0_err": 9.957992501029599e-17,
+            "passed": true
+          },
+          "qiskit_aer": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 0.0,
+            "grad_z0_err": 9.957992501029599e-17,
+            "passed": true
+          },
+          "pennylane_default": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 0.0,
+            "grad_z0_err": 0.0,
+            "passed": true
+          },
+          "pennylane_lightning": {
+            "e_zz_err": 0.0,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 0.0,
+            "grad_z0_err": 9.957992501029604e-17,
+            "passed": true
+          }
+        }
+      }
+    },
+    {
+      "case": "param_grad_theta_5.100",
+      "passed": true,
+      "comparisons": {
+        "rust_seq_vs_rust_par": {
+          "fidelity": 0.9999999999999996,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_analytic": {
+          "fidelity": 0.9999999999999996,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_statevector": {
+          "fidelity": 0.9999999999999996,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_qiskit_aer": {
+          "fidelity": 0.9999999999999996,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_default": {
+          "fidelity": 0.9999999999999996,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        },
+        "rust_seq_vs_pennylane_lightning": {
+          "fidelity": 0.9999999999999996,
+          "l2_error": 0.0,
+          "l2_error_phase_aligned": 0.0,
+          "max_prob_error": 0.0,
+          "passed": true
+        }
+      },
+      "analytic_check": {
+        "passed": true,
+        "gradients": {
+          "rust_seq": {
+            "e_zz_err": 2.220446049250313e-16,
+            "grad_zz_err": 5.551115123125783e-17,
+            "e_z0_err": 5.551115123125783e-17,
+            "grad_z0_err": 0.0,
+            "passed": true
+          },
+          "rust_par": {
+            "e_zz_err": 2.220446049250313e-16,
+            "grad_zz_err": 5.551115123125783e-17,
+            "e_z0_err": 5.551115123125783e-17,
+            "grad_z0_err": 0.0,
+            "passed": true
+          },
+          "qiskit_statevector": {
+            "e_zz_err": 2.220446049250313e-16,
+            "grad_zz_err": 5.551115123125783e-17,
+            "e_z0_err": 5.551115123125783e-17,
+            "grad_z0_err": 0.0,
+            "passed": true
+          },
+          "qiskit_aer": {
+            "e_zz_err": 2.220446049250313e-16,
+            "grad_zz_err": 5.551115123125783e-17,
+            "e_z0_err": 5.551115123125783e-17,
+            "grad_z0_err": 0.0,
+            "passed": true
+          },
+          "pennylane_default": {
+            "e_zz_err": 2.220446049250313e-16,
+            "grad_zz_err": 0.0,
+            "e_z0_err": 5.551115123125783e-17,
+            "grad_z0_err": 1.1102230246251565e-16,
+            "passed": true
+          },
+          "pennylane_lightning": {
+            "e_zz_err": 2.220446049250313e-16,
+            "grad_zz_err": 1.1102230246251565e-16,
+            "e_z0_err": 5.551115123125783e-17,
+            "grad_z0_err": 2.220446049250313e-16,
+            "passed": true
+          }
+        }
+      }
+    }
+  ],
+  "all_passed": true
+}

@@ -1,0 +1,762 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{bm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{tikz}
+\usepackage{quantikz}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=teal!60!black,urlcolor=blue!65!black]{hyperref}
+
+\providecommand{\ket}[1]{\left\lvert #1 \right\rangle}
+\providecommand{\bra}[1]{\left\langle #1 \right\rvert}
+\providecommand{\braket}[2]{\left\langle #1 \middle\vert #2 \right\rangle}
+\providecommand{\ketbra}[2]{\left\lvert #1 \right\rangle\!\left\langle #2 \right\rvert}
+\providecommand{\expval}[2]{\left\langle #1 \middle\vert #2 \middle\vert #1 \right\rangle}
+\providecommand{\abs}[1]{\left\lvert #1 \right\rvert}
+\providecommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\providecommand{\Tr}{\operatorname{Tr}}
+\providecommand{\diag}{\operatorname{diag}}
+
+\renewcommand{\thesection}{\Alph{section}}
+\numberwithin{equation}{section}
+
+\theoremstyle{definition}
+\newtheorem{definition}{Definisi}[section]
+\newtheorem{theorem}{Teorema}[section]
+\newtheorem{proposition}{Proposisi}[section]
+\newtheorem{remark}{Catatan}[section]
+
+\definecolor{accentblue}{RGB}{0,90,156}
+\definecolor{accentteal}{RGB}{0,130,114}
+\definecolor{accentorange}{RGB}{213,94,0}
+
+\title{\textbf{Formulasi Matematis \textit{First Principles} Komputasi Kuantum}\\
+\large Konvensi Nielsen \& Chuang (2010), Pemetaan \textit{Bitwise}, dan Arsitektur Uji Multi-Stack\\
+(Rust Murni vs.\ Qiskit vs.\ PennyLane)}
+\author{Proyek Riset \texttt{quantum-formulation-bench}}
+\date{Desember 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Dokumen ini menyajikan penurunan matematis \emph{from first principles} untuk fondasi komputasi kuantum, representasi gerbang logika berbasis matriks maupun operasi \emph{bitwise in-place}, serta empat algoritma uji: \emph{Bell States} (pasangan EPR), \emph{Grover's Search Algorithm}, \emph{Quantum Fourier Transform} (QFT), dan sirkuit variasional berparameter dengan aturan \emph{parameter-shift}. Seluruh notasi, indeks basis \emph{big-endian}, dan dekomposisi gerbang mengikuti \emph{Quantum Computation and Quantum Information} (10th Anniversary Edition, Nielsen \& Chuang, 2010). Selain itu, dokumen ini merumuskan secara eksplisit operator permutasi pembalik bit (\emph{bit-reversal permutation}) antara konvensi \emph{big-endian} (Nielsen \& Chuang / Rust / PennyLane) dan \emph{little-endian} (Qiskit) sebagai syarat mutlak validasi silang numerik dengan fidelitas $F > 1 - 10^{-12}$.
+\end{abstract}
+
+\tableofcontents
+\vspace{1em}
+\hrule
+\vspace{1em}
+
+\section{Fondasi Ruang Keadaan \& Konvensi Pengindeksan}
+\label{sec:fondasi}
+\noindent\textit{Referensi utama: Nielsen \& Chuang (2010), Nomenclature and notation (hlm.\ xxix--xxxi), Bab 1 (Subbab 1.2--1.2.1, Pers.\ 1.1--1.7), Bab 2 (Subbab 2.1--2.2, Fig.\ 2.1--2.2, Pers.\ 2.22, 2.50, 2.55, 2.58).}
+
+\subsection{Qubit Tunggal, Superposisi, dan Bola Bloch}
+
+Sistem kuantum dua tingkat (\emph{qubit}) didefinisikan pada ruang Hilbert kompleks berdimensi dua $\mathcal{H}_1 = \mathbb{C}^2$ yang dilengkapi dengan hasil kali dalam standar $\braket{\phi}{\psi} = \sum_i \phi_i^* \psi_i$. Basis komputasi ortonormal dinyatakan dalam vektor kolom:
+\begin{equation}
+\label{eq:basis-1q}
+\ket{0} \equiv \begin{bmatrix} 1 \\ 0 \end{bmatrix}, \qquad
+\ket{1} \equiv \begin{bmatrix} 0 \\ 1 \end{bmatrix}, \qquad
+\braket{i}{j} = \delta_{ij} = \begin{cases} 1, & i = j, \\ 0, & i \neq j. \end{cases}
+\end{equation}
+Pasangan vektor baris (\emph{bra}) merupakan transpos konjugat (\emph{Hermitian conjugate}): $\bra{0} = \ket{0}^\dagger = [1\;\;0]$ dan $\bra{1} = \ket{1}^\dagger = [0\;\;1]$.
+
+Dari definisi \eqref{eq:basis-1q}, diperoleh \emph{outer product} dan \emph{completeness relation} (relasi kelengkapan) untuk $\mathcal{H}_1$:
+\begin{equation}
+\label{eq:completeness-1q}
+\ketbra{0}{0} + \ketbra{1}{1}
+= \begin{bmatrix} 1 & 0 \\ 0 & 0 \end{bmatrix} + \begin{bmatrix} 0 & 0 \\ 0 & 1 \end{bmatrix}
+= \begin{bmatrix} 1 & 0 \\ 0 & 1 \end{bmatrix} = I_2.
+\end{equation}
+
+Sebarang keadaan murni qubit tunggal $\ket{\psi} \in \mathcal{H}_1$ dapat diekspansi dalam basis komputasi sebagai superposisi linear:
+\begin{equation}
+\label{eq:superposition-1q}
+\ket{\psi} = I_2 \ket{\psi} = \ket{0}\braket{0}{\psi} + \ket{1}\braket{1}{\psi}
+= \alpha \ket{0} + \beta \ket{1} = \begin{bmatrix} \alpha \\ \beta \end{bmatrix}, \qquad \alpha, \beta \in \mathbb{C},
+\end{equation}
+dengan syarat normalisasi norma Euclidean bernilai satu:
+\begin{equation}
+\label{eq:norm-1q}
+\norm{\ket{\psi}}^2 = \braket{\psi}{\psi} = \abs{\alpha}^2 + \abs{\beta}^2 = 1.
+\end{equation}
+
+Untuk menurunkan representasi bola Bloch, tuliskan $\alpha$ dan $\beta$ dalam bentuk polar: $\alpha = r_0 e^{i\gamma_0}$ dan $\beta = r_1 e^{i\gamma_1}$ dengan $r_0, r_1 \ge 0$ serta $r_0^2 + r_1^2 = 1$. Maka terdapat sudut tunggal $\theta \in [0, \pi]$ sedemikian sehingga $r_0 = \cos(\theta/2)$ dan $r_1 = \sin(\theta/2)$. Faktorisasi fasa global $e^{i\gamma_0}$ menghasilkan:
+\begin{equation}
+\label{eq:bloch}
+\ket{\psi} = e^{i\gamma_0}\!\left(\cos\frac{\theta}{2}\ket{0} + e^{i\varphi}\sin\frac{\theta}{2}\ket{1}\right),
+\qquad \varphi \equiv \gamma_1 - \gamma_0 \in [0, 2\pi).
+\end{equation}
+Karena fasa global $e^{i\gamma_0}$ tidak mengubah probabilitas pengukuran maupun nilai ekspektasi observabel ($\abs{e^{i\gamma_0} c}^2 = \abs{c}^2$), keadaan fisik direpresentasikan oleh titik pada permukaan bola satuan $\mathbb{S}^2 \subset \mathbb{R}^3$:
+\begin{equation}
+\label{eq:bloch-vec}
+\vec{r} = \begin{bmatrix} \sin\theta \cos\varphi \\ \sin\theta \sin\varphi \\ \cos\theta \end{bmatrix}
+= \begin{bmatrix} \expval{\psi}{X} \\ \expval{\psi}{Y} \\ \expval{\psi}{Z} \end{bmatrix},
+\qquad \norm{\vec{r}} = 1.
+\end{equation}
+
+\subsection{Sistem Multi-Qubit, Produk Tensor, dan Pengindeksan \textit{Big-Endian}}
+
+Ruang keadaan sistem $n$-qubit merupakan produk tensor $n$ salinan $\mathcal{H}_1$:
+\begin{equation}
+\label{eq:hilbert-n}
+\mathcal{H}_n = (\mathbb{C}^2)^{\otimes n} \cong \mathbb{C}^{2^n}, \qquad N \equiv 2^n.
+\end{equation}
+Untuk dua operator atau vektor $A \in \mathbb{C}^{p \times q}$ dan $B \in \mathbb{C}^{r \times s}$, produk Kronecker $A \otimes B \in \mathbb{C}^{pr \times qs}$ didefinisikan blok demi blok oleh $(A \otimes B)_{a r + c,\, b s + d} = A_{ab} B_{cd}$. Untuk dua qubit, basis komputasinya adalah:
+\begin{equation}
+\label{eq:basis-2q}
+\ket{00} = \begin{bmatrix} 1\\0\\0\\0 \end{bmatrix}, \quad
+\ket{01} = \begin{bmatrix} 0\\1\\0\\0 \end{bmatrix}, \quad
+\ket{10} = \begin{bmatrix} 0\\0\\1\\0 \end{bmatrix}, \quad
+\ket{11} = \begin{bmatrix} 0\\0\\0\\1 \end{bmatrix}.
+\end{equation}
+
+Secara umum, setiap string biner $x_0 x_1 \dots x_{n-1} \in \{0,1\}^n$ membentuk vektor basis $\ket{x} \equiv \ket{x_0} \otimes \ket{x_1} \otimes \dots \otimes \ket{x_{n-1}}$ dengan pemetaan indeks integer \textbf{\emph{big-endian}} (konvensi Nielsen \& Chuang):
+\begin{equation}
+\label{eq:big-endian-idx}
+x = \sum_{q=0}^{n-1} x_q \, 2^{n-1-q}, \qquad
+x_q = \left(x \gg (n - 1 - q)\right) \bmod 2.
+\end{equation}
+Pada diagram sirkuit, kawat teratas adalah qubit $q_0$ (\emph{Most Significant Bit}, MSB) dan kawat terbawah adalah qubit $q_{n-1}$ (\emph{Least Significant Bit}, LSB). Dengan demikian, masker bit (\emph{bitmask}) yang menyeleksi qubit ke-$q$ dalam indeks integer $x$ adalah:
+\begin{equation}
+\label{eq:bitmask}
+\mathrm{mask}_q = 2^{n-1-q} = \texttt{1usize << (n - 1 - q)}.
+\end{equation}
+
+Keadaan umum $n$-qubit dinyatakan sebagai kombinasi linear ternormalisasi:
+\begin{equation}
+\label{eq:state-n}
+\ket{\psi} = \sum_{x=0}^{2^n - 1} \alpha_x \ket{x}, \qquad \alpha_x \in \mathbb{C}, \qquad
+\sum_{x=0}^{2^n - 1} \abs{\alpha_x}^2 = 1,
+\end{equation}
+dengan relasi kelengkapan $\sum_{x=0}^{2^n - 1} \ketbra{x}{x} = I_{2^n}$. Vektor amplitudo $\mathbf{a} = (\alpha_0, \alpha_1, \dots, \alpha_{2^n-1})^T \in \mathbb{C}^{2^n}$ menyimpan tepat $2^n$ bilangan kompleks presisi ganda (\texttt{Complex64}/\texttt{complex128}, masing-masing 16 byte).
+
+\subsection{Konvensi \textit{Endianness}: Big-Endian vs.\ Little-Endian}
+\label{sec:endianness}
+
+Perbedaan konvensi pengurutan bit antar-ekosistem merupakan sumber kesalahan paling umum dalam validasi silang simulator kuantum:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Big-Endian} (\emph{Nielsen \& Chuang, Rust \texttt{rust\_qsim}, PennyLane}): $\ket{q_0 q_1 \dots q_{n-1}}$ dengan indeks $x_{\mathrm{BE}} = \sum_{q=0}^{n-1} x_q 2^{n-1-q}$. Kawat $q_0$ adalah MSB.
+    \item \textbf{Little-Endian} (\emph{Qiskit \texttt{Statevector} \& \texttt{AerSimulator}}): $\ket{q_{n-1} \dots q_1 q_0}$ dengan indeks $x_{\mathrm{LE}} = \sum_{q=0}^{n-1} x_q 2^{q}$. Kawat $q_0$ adalah LSB.
+\end{itemize}
+
+Definisikan fungsi pembalik bit $\mathrm{rev}_n : \{0,\dots,2^n-1\} \to \{0,\dots,2^n-1\}$:
+\begin{equation}
+\label{eq:bit-reversal}
+\mathrm{rev}_n\!\left(\sum_{q=0}^{n-1} x_q \, 2^{n-1-q}\right) = \sum_{q=0}^{n-1} x_q \, 2^{q}.
+\end{equation}
+Operator permutasi pembalik bit $P_{\mathrm{rev}}^{(n)}$ bersifat involutif dan uniter ($P_{\mathrm{rev}}^{(n)} = (P_{\mathrm{rev}}^{(n)})^T = (P_{\mathrm{rev}}^{(n)})^{-1}$):
+\begin{equation}
+\label{eq:perm-rev}
+P_{\mathrm{rev}}^{(n)} = \sum_{x=0}^{2^n - 1} \ketbra{\mathrm{rev}_n(x)}{x}
+\quad \Longleftrightarrow \quad
+\alpha^{\mathrm{BE}}_{x} = \alpha^{\mathrm{LE}}_{\mathrm{rev}_n(x)}.
+\end{equation}
+Secara implementatif (pada NumPy), untuk tensor berdimensi $n$ yang diperoleh dari \texttt{reshape([2]*n)}, operasi $P_{\mathrm{rev}}^{(n)}$ identik dengan pembalikan urutan sumbu \texttt{transpose(n-1, n-2, ..., 0)}.
+
+\begin{table}[h]
+\centering
+\caption{Pemetaan indeks basis antara konvensi \emph{big-endian} (Nielsen \& Chuang, Rust, PennyLane) dan \emph{little-endian} (Qiskit) untuk $n=2$ dan $n=3$.}
+\label{tab:endianness}
+\begin{tabular}{@{}ccc|cccc@{}}
+\toprule
+\multicolumn{3}{c|}{$n=2$ Qubit} & \multicolumn{4}{c}{$n=3$ Qubit} \\
+\midrule
+$(q_0, q_1)$ & $x_{\mathrm{BE}}$ & $x_{\mathrm{LE}} = \mathrm{rev}_2(x_{\mathrm{BE}})$ &
+$(q_0, q_1, q_2)$ & $x_{\mathrm{BE}}$ & $x_{\mathrm{LE}} = \mathrm{rev}_3(x_{\mathrm{BE}})$ & Pasangan Tukar \\
+\midrule
+$(0,0)$ & 0 & 0 & $(0,0,0)$ & 0 & 0 & tetap \\
+$(0,1)$ & 1 & 2 & $(0,0,1)$ & 1 & 4 & $1 \leftrightarrow 4$ \\
+$(1,0)$ & 2 & 1 & $(0,1,0)$ & 2 & 2 & tetap \\
+$(1,1)$ & 3 & 3 & $(0,1,1)$ & 3 & 6 & $3 \leftrightarrow 6$ \\
+ & & & $(1,0,0)$ & 4 & 1 & $4 \leftrightarrow 1$ \\
+ & & & $(1,0,1)$ & 5 & 5 & tetap \\
+ & & & $(1,1,0)$ & 6 & 3 & $6 \leftrightarrow 3$ \\
+ & & & $(1,1,1)$ & 7 & 7 & tetap \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Postulat Evolusi Uniter \& Pengukuran}
+
+\textbf{Postulat Evolusi (Uniter):} Sistem kuantum tertutup berevolusi dari $\ket{\psi(t_1)}$ ke $\ket{\psi(t_2)} = U\ket{\psi(t_1)}$ melalui operator linear uniter $U$ yang memenuhi:
+\begin{equation}
+\label{eq:unitary}
+U^\dagger U = U U^\dagger = I.
+\end{equation}
+Sifat uniter menjamin kekekalan norma probabilitas total:
+\begin{equation}
+\label{eq:norm-preserve}
+\norm{U\ket{\psi}}^2 = \bra{\psi} U^\dagger U \ket{\psi} = \bra{\psi} I \ket{\psi} = \braket{\psi}{\psi} = 1.
+\end{equation}
+Untuk sebarang operator Hermitian $A = A^\dagger$ (\emph{observable}), evolusi waktu berbentuk eksponensial matriks $U = \exp(-i A t)$, sebagaimana terlihat pada rotasi Pauli $R_{\hat{n}}(\theta) = \exp(-i\frac{\theta}{2}\hat{n}\cdot\vec{\sigma})$.
+
+\textbf{Postulat Pengukuran Projektif (Aturan Born):} Pengukuran dalam basis komputasi menggunakan himpunan proyektor ortogonal $P_x = \ketbra{x}{x}$ yang memenuhi $P_x^\dagger = P_x$, $P_x P_y = \delta_{xy} P_x$, dan $\sum_{x=0}^{2^n-1} P_x = I_{2^n}$. Probabilitas memperoleh hasil string biner $x$ dan keadaan pasca-pengukuran masing-masing adalah:
+\begin{equation}
+\label{eq:born-rule}
+P(x) = \expval{\psi}{P_x} = \braket{\psi}{x}\braket{x}{\psi} = \abs{\braket{x}{\psi}}^2 = \abs{\alpha_x}^2,
+\qquad
+\ket{\psi'} = \frac{P_x \ket{\psi}}{\sqrt{P(x)}} = \frac{\alpha_x}{\abs{\alpha_x}}\ket{x}.
+\end{equation}
+Nilai ekspektasi observabel $M = M^\dagger$ diberikan oleh $\expval{\psi}{M} = \sum_m m\, P(m)$.
+
+\section{Formulasi Gerbang Logika Kuantum: Matriks vs.\ Aksi \textit{Bitwise}}
+\label{sec:gerbang}
+\noindent\textit{Referensi utama: Nielsen \& Chuang (2010), Bab 1 (Subbab 1.3.1--1.3.4, Pers.\ 1.10--1.20, Box 1.1) dan Bab 4 (Subbab 4.2--4.3, hlm.\ 174--188).}
+
+\subsection{Teorema Pembaruan \textit{Bitwise} Umum untuk Gerbang 1-Qubit}
+
+Misalkan gerbang 1-qubit $U = \begin{bmatrix} u_{00} & u_{01} \\ u_{10} & u_{11} \end{bmatrix}$ diterapkan pada qubit ke-$q$ dalam sistem $n$-qubit. Operator globalnya adalah:
+\begin{equation}
+\label{eq:global-1q}
+U^{(q)} = I_2^{\otimes q} \otimes U \otimes I_2^{\otimes (n-1-q)} \in \mathbb{C}^{2^n \times 2^n}.
+\end{equation}
+Setiap indeks basis $i \in \{0,\dots,2^n-1\}$ yang memiliki bit ke-$q$ bernilai $0$ (yakni $(i \mathbin{\&} \mathrm{mask}_q) = 0$, dengan $\mathrm{mask}_q = 2^{n-1-q}$) berpasangan tepat dengan indeks:
+\begin{equation}
+\label{eq:bit-pair}
+i_0 = i, \qquad i_1 = i_0 \oplus \mathrm{mask}_q = i_0 + \mathrm{mask}_q.
+\end{equation}
+Kedua basis $\ket{i_0}$ dan $\ket{i_1}$ hanya berbeda pada qubit ke-$q$ ($\ket{x_0 \dots 0_q \dots x_{n-1}}$ vs.\ $\ket{x_0 \dots 1_q \dots x_{n-1}}$). Karena seluruh komponen identitas $I_2$ mempertahankan indeks bit lainnya, aksi $U^{(q)}$ mempartisi vektor amplitudo $\mathbf{a} \in \mathbb{C}^{2^n}$ menjadi $2^{n-1}$ subruang 2-dimensi yang saling bebas:
+\begin{equation}
+\label{eq:bitwise-1q}
+\begin{bmatrix} a'_{i_0} \\ a'_{i_1} \end{bmatrix}
+=
+\begin{bmatrix} u_{00} & u_{01} \\ u_{10} & u_{11} \end{bmatrix}
+\begin{bmatrix} a_{i_0} \\ a_{i_1} \end{bmatrix}
+=
+\begin{bmatrix} u_{00}\, a_{i_0} + u_{01}\, a_{i_1} \\ u_{10}\, a_{i_0} + u_{11}\, a_{i_1} \end{bmatrix}.
+\end{equation}
+
+\begin{theorem}[Reduksi Kompleksitas Kernel \textit{Bitwise}]
+Perkalian matriks-vektor padat $U^{(q)}\mathbf{a}$ memerlukan memori matriks $O(4^n)$ dan waktu $O(4^n)$ operasi aritmetika kompleks. Sebaliknya, evaluasi \emph{in-place} persamaan \eqref{eq:bitwise-1q} hanya memindai $2^{n-1}$ pasangan indeks saling lepas dengan tepat 4 perkalian dan 2 penjumlahan kompleks per pasangan, sehingga menurunkan kompleksitas menjadi:
+\begin{equation}
+\label{eq:complexity-bitwise}
+\text{Waktu} = O(2^n), \qquad \text{Memori tambahan} = O(1).
+\end{equation}
+Lebih lanjut, karena seluruh $2^{n-1}$ pasangan $(i_0, i_1)$ independen secara memori, perulangan ini bersifat \emph{embarrassingly parallel} untuk eksekusi multi-thread (\texttt{rayon}).
+\end{theorem}
+
+\subsection{Katalog Gerbang 1-Qubit Standar}
+
+Di bawah ini adalah formulasi matriks, \emph{outer product}, aksi pada basis $\{\ket{0}, \ket{1}\}$, dan pembaruan amplitudo \emph{in-place} untuk setiap pasangan $(i_0, i_1 = i_0 \oplus \mathrm{mask}_q)$:
+
+\begin{enumerate}[leftmargin=1.5em]
+\item \textbf{Identitas ($I$):}
+\begin{equation}
+\label{eq:gate-i}
+I = \begin{bmatrix} 1 & 0 \\ 0 & 1 \end{bmatrix} = \ketbra{0}{0} + \ketbra{1}{1},
+\quad I\ket{0}=\ket{0},\; I\ket{1}=\ket{1},
+\quad (a'_{i_0}, a'_{i_1}) = (a_{i_0}, a_{i_1}).
+\end{equation}
+
+\item \textbf{Pauli-$X$ (Quantum NOT):}
+\begin{equation}
+\label{eq:gate-x}
+X = \begin{bmatrix} 0 & 1 \\ 1 & 0 \end{bmatrix} = \ketbra{0}{1} + \ketbra{1}{0},
+\quad X\ket{0}=\ket{1},\; X\ket{1}=\ket{0},
+\quad (a'_{i_0}, a'_{i_1}) = (a_{i_1}, a_{i_0}).
+\end{equation}
+
+\item \textbf{Pauli-$Y$:}
+\begin{equation}
+\label{eq:gate-y}
+Y = \begin{bmatrix} 0 & -i \\ i & 0 \end{bmatrix} = -i\ketbra{0}{1} + i\ketbra{1}{0},
+\quad Y\ket{0}=i\ket{1},\; Y\ket{1}=-i\ket{0},
+\quad (a'_{i_0}, a'_{i_1}) = (-i a_{i_1},\, i a_{i_0}).
+\end{equation}
+
+\item \textbf{Pauli-$Z$ (Phase Flip):}
+\begin{equation}
+\label{eq:gate-z}
+Z = \begin{bmatrix} 1 & 0 \\ 0 & -1 \end{bmatrix} = \ketbra{0}{0} - \ketbra{1}{1},
+\quad Z\ket{0}=\ket{0},\; Z\ket{1}=-\ket{1},
+\quad (a'_{i_0}, a'_{i_1}) = (a_{i_0},\, -a_{i_1}).
+\end{equation}
+
+\item \textbf{Hadamard ($H$):}
+\begin{equation}
+\label{eq:gate-h}
+H = \frac{1}{\sqrt{2}}\begin{bmatrix} 1 & 1 \\ 1 & -1 \end{bmatrix}
+= \frac{1}{\sqrt{2}}\bigl(\ketbra{0}{0} + \ketbra{0}{1} + \ketbra{1}{0} - \ketbra{1}{1}\bigr),
+\quad H\ket{0}=\ket{+},\; H\ket{1}=\ket{-},
+\end{equation}
+dengan $\ket{\pm} = (\ket{0} \pm \ket{1})/\sqrt{2}$ dan pembaruan \emph{bitwise}:
+\begin{equation}
+\label{eq:gate-h-bw}
+a'_{i_0} = \frac{a_{i_0} + a_{i_1}}{\sqrt{2}}, \qquad
+a'_{i_1} = \frac{a_{i_0} - a_{i_1}}{\sqrt{2}}.
+\end{equation}
+
+\item \textbf{Phase ($S$) dan $\pi/8$ Gate ($T$):}
+\begin{align}
+\label{eq:gate-s}
+S &= \begin{bmatrix} 1 & 0 \\ 0 & i \end{bmatrix} = \ketbra{0}{0} + i\ketbra{1}{1},
+&& S\ket{0}=\ket{0},\; S\ket{1}=i\ket{1},
+&& (a'_{i_0}, a'_{i_1}) = (a_{i_0},\, i a_{i_1}), \\
+\label{eq:gate-t}
+T &= \begin{bmatrix} 1 & 0 \\ 0 & e^{i\pi/4} \end{bmatrix} = \ketbra{0}{0} + e^{i\pi/4}\ketbra{1}{1},
+&& T\ket{0}=\ket{0},\; T\ket{1}=e^{i\pi/4}\ket{1},
+&& (a'_{i_0}, a'_{i_1}) = (a_{i_0},\, e^{i\pi/4} a_{i_1}).
+\end{align}
+Perhatikan bahwa $T^2 = S$ dan $S^2 = Z$.
+
+\item \textbf{Phase Shift Umum ($P(\phi)$) dan Diskret QFT ($R_k$):}
+\begin{equation}
+\label{eq:gate-rk}
+R_k = \begin{bmatrix} 1 & 0 \\ 0 & e^{2\pi i / 2^k} \end{bmatrix}
+= \ketbra{0}{0} + e^{2\pi i / 2^k}\ketbra{1}{1},
+\qquad (a'_{i_0}, a'_{i_1}) = \bigl(a_{i_0},\, e^{2\pi i / 2^k} a_{i_1}\bigr).
+\end{equation}
+Secara khusus, $R_1 = Z$, $R_2 = S$, dan $R_3 = T$.
+
+\item \textbf{Rotasi $R_y(\theta)$ dari Eksponensial Pauli:}
+Karena $Y^2 = I_2$, deret Taylor eksponensial matriks terurai menjadi:
+\begin{align}
+R_y(\theta) &= \exp\!\left(-i\frac{\theta}{2}Y\right)
+= \sum_{m=0}^{\infty}\frac{(-i\theta/2)^{2m}}{(2m)!} I_2
++ \sum_{m=0}^{\infty}\frac{(-i\theta/2)^{2m+1}}{(2m+1)!} Y \nonumber\\
+\label{eq:gate-ry}
+&= \cos\frac{\theta}{2}\, I_2 - i\sin\frac{\theta}{2}\, Y
+= \begin{bmatrix} \cos(\theta/2) & -\sin(\theta/2) \\ \sin(\theta/2) & \cos(\theta/2) \end{bmatrix}.
+\end{align}
+Dengan aksi \emph{bitwise} (hanya menggunakan skalar riil $c = \cos(\theta/2), s = \sin(\theta/2)$):
+\begin{equation}
+\label{eq:gate-ry-bw}
+a'_{i_0} = c\, a_{i_0} - s\, a_{i_1}, \qquad
+a'_{i_1} = s\, a_{i_0} + c\, a_{i_1}.
+\end{equation}
+\end{enumerate}
+
+\begin{theorem}[Dekomposisi $Z$-$Y$-$Z$, Nielsen \& Chuang Box 1.1 \& Thm.\ 4.1]
+Untuk setiap matriks uniter 1-qubit $U \in U(2)$, terdapat bilangan riil $\alpha, \beta, \gamma, \delta$ sedemikian sehingga:
+\begin{equation}
+\label{eq:zyz}
+U = e^{i\alpha}\, R_z(\beta)\, R_y(\gamma)\, R_z(\delta),
+\end{equation}
+dengan $R_z(\phi) = \exp(-i\frac{\phi}{2}Z) = \diag(e^{-i\phi/2}, e^{i\phi/2})$. Secara khusus, dekomposisi ini menjamin bahwa sebarang gerbang 1-qubit dapat dibangun dari rotasi terhadap sumbu $Z$ dan $Y$.
+\end{theorem}
+
+\subsection{Gerbang Multi-Qubit \& Gerbang Terkendali}
+
+Misalkan $m_c = \mathrm{mask}_c$ dan $m_t = \mathrm{mask}_t$ adalah bitmask qubit kontrol $c$ dan target $t$ ($c \neq t$).
+
+\begin{enumerate}[leftmargin=1.5em]
+\item \textbf{CNOT ($U_{\mathrm{CN}}$):}
+\begin{equation}
+\label{eq:gate-cnot}
+U_{\mathrm{CN}} = \ketbra{0}{0}_c \otimes I_t + \ketbra{1}{1}_c \otimes X_t
+= \begin{bmatrix} 1&0&0&0 \\ 0&1&0&0 \\ 0&0&0&1 \\ 0&0&1&0 \end{bmatrix},
+\qquad U_{\mathrm{CN}}\ket{c, t} = \ket{c,\, t \oplus c}.
+\end{equation}
+\emph{Formulasi bitwise in-place:} untuk setiap indeks $i$ yang memenuhi $(i \mathbin{\&} m_c) \neq 0$ dan $(i \mathbin{\&} m_t) = 0$, tukar kedua amplitudo:
+\begin{equation}
+\label{eq:gate-cnot-bw}
+\mathrm{swap}\!\left(a_{i},\; a_{i \oplus m_t}\right).
+\end{equation}
+
+\item \textbf{Controlled-$Z$ ($CZ$):}
+\begin{equation}
+\label{eq:gate-cz}
+CZ = \ketbra{0}{0}_c \otimes I_t + \ketbra{1}{1}_c \otimes Z_t
+= \diag(1, 1, 1, -1).
+\end{equation}
+Bersifat simetris terhadap $c$ dan $t$. \emph{Formulasi bitwise:} untuk setiap $i$ dengan $(i \mathbin{\&} (m_c \mid m_t)) = (m_c \mid m_t)$, lakukan $a'_i = -a_i$.
+
+\item \textbf{Controlled-Phase ($CR_k$):}
+\begin{equation}
+\label{eq:gate-crk}
+CR_k = \ketbra{0}{0}_c \otimes I_t + \ketbra{1}{1}_c \otimes R_k
+= \diag\!\left(1, 1, 1, e^{2\pi i / 2^k}\right).
+\end{equation}
+\emph{Formulasi bitwise:} untuk setiap $i$ dengan $(i \mathbin{\&} m_c) \neq 0$ dan $(i \mathbin{\&} m_t) \neq 0$, lakukan $a'_i = e^{2\pi i / 2^k} a_i$.
+
+\item \textbf{Multi-Controlled-$Z$ ($MCZ$):}
+Operator pembalik fasa bersyarat pada seluruh $n$ qubit bernilai $1$:
+\begin{equation}
+\label{eq:gate-mcz}
+MCZ = I_{2^n} - 2 \ketbra{11\dots 1}{11\dots 1} = \diag(1, 1, \dots, 1, -1).
+\end{equation}
+\emph{Formulasi bitwise:} untuk himpunan kontrol $C$ dan target $t$, tentukan masker penuh $M = m_t \mid \bigvee_{c \in C} m_c$. Untuk setiap $i$ yang memenuhi $(i \mathbin{\&} M) = M$, balik tandanya: $a'_i = -a_i$. Untuk $MCZ$ global pada seluruh $n$ qubit, hanya satu amplitudo yang berubah tanda:
+\begin{equation}
+\label{eq:gate-mcz-bw}
+a'_{2^n - 1} = -a_{2^n - 1}.
+\end{equation}
+
+\item \textbf{SWAP dan Pembuktian Dekomposisi 3-CNOT (Nielsen \& Chuang Pers.\ 1.20):}
+\begin{equation}
+\label{eq:gate-swap}
+\mathrm{SWAP} = \begin{bmatrix} 1&0&0&0 \\ 0&0&1&0 \\ 0&1&0&0 \\ 0&0&0&1 \end{bmatrix},
+\qquad \mathrm{SWAP}\ket{a, b} = \ket{b, a}.
+\end{equation}
+Aksi \emph{bitwise} untuk dua qubit $p \neq q$ menukar $a_i \leftrightarrow a_{i \oplus m_p \oplus m_q}$ bagi seluruh $i$ dengan bit ke-$p$ bernilai $0$ dan bit ke-$q$ bernilai $1$. Secara sirkuit, dekomposisi 3-CNOT dibuktikan pada basis komputasi sebarang $\ket{a, b}$ ($a,b \in \{0,1\}$, aritmetika modulo 2):
+\begin{align}
+\ket{a, b}
+&\xrightarrow{\mathrm{CNOT}_{0\to 1}} \ket{a,\, a \oplus b}
+\xrightarrow{\mathrm{CNOT}_{1\to 0}} \ket{a \oplus (a \oplus b),\, a \oplus b} = \ket{b,\, a \oplus b} \nonumber\\
+\label{eq:swap-3cnot}
+&\xrightarrow{\mathrm{CNOT}_{0\to 1}} \ket{b,\, (a \oplus b) \oplus b} = \ket{b, a}.
+\end{align}
+Karena operator ini linear dan cocok pada seluruh vektor basis $\{\ket{00}, \ket{01}, \ket{10}, \ket{11}\}$, maka $\mathrm{SWAP} = \mathrm{CNOT}_{0\to 1}\,\mathrm{CNOT}_{1\to 0}\,\mathrm{CNOT}_{0\to 1}$.
+\end{enumerate}
+
+\section{Penurunan \textit{First Principles} Algoritma Uji}
+\label{sec:algoritma}
+\noindent\textit{Referensi utama: Nielsen \& Chuang (2010), Bab 1 (Subbab 1.3.6, 1.4.2, 1.4.5), Bab 5 (Subbab 5.1, hlm.\ 217--221), Bab 6 (Subbab 6.1.1--6.1.4, hlm.\ 248--255).}
+
+\subsection{Bell States (Pasangan EPR)}
+
+Sirkuit pembangkit keadaan Bell menerapkan gerbang Hadamard pada qubit atas $q_0$ diikuti gerbang $\mathrm{CNOT}_{0\to 1}$:
+\begin{figure}[h]
+\centering
+\begin{quantikz}[row sep=0.45cm, column sep=0.8cm]
+\lstick{$\ket{x}$} & \gate{H} & \ctrl{1} & \rstick[2]{$\ket{\beta_{xy}}$}\qw \\
+\lstick{$\ket{y}$} & \qw      & \targ{}  & \qw
+\end{quantikz}
+\caption{Sirkuit pembangkit empat basis Bell $\ket{\beta_{xy}}$ (Nielsen \& Chuang Fig.\ 1.12).}
+\label{fig:bell-circuit}
+\end{figure}
+
+Untuk input basis komputasi sebarang $\ket{x, y}$ dengan $x, y \in \{0,1\}$, aksi Hadamard pada qubit $q_0$ dapat ditulis seragam sebagai $H\ket{x} = \frac{1}{\sqrt{2}}(\ket{0} + (-1)^x \ket{1})$. Maka:
+\begin{align}
+\mathrm{CNOT}_{0\to 1}(H \otimes I)\ket{x, y}
+&= \mathrm{CNOT}_{0\to 1}\!\left(\frac{\ket{0, y} + (-1)^x \ket{1, y}}{\sqrt{2}}\right) \nonumber\\
+\label{eq:bell-general}
+&= \frac{\ket{0, y} + (-1)^x \ket{1, \bar{y}}}{\sqrt{2}} \equiv \ket{\beta_{xy}},
+\end{align}
+di mana $\bar{y} = y \oplus 1$. Keempat basis Bell ortonormal selengkapnya adalah:
+\begin{align}
+\ket{\beta_{00}} &= \frac{\ket{00} + \ket{11}}{\sqrt{2}} = \frac{1}{\sqrt{2}}[1, 0, 0, 1]^T, &
+\ket{\beta_{01}} &= \frac{\ket{01} + \ket{10}}{\sqrt{2}} = \frac{1}{\sqrt{2}}[0, 1, 1, 0]^T, \nonumber\\
+\label{eq:bell-four}
+\ket{\beta_{10}} &= \frac{\ket{00} - \ket{11}}{\sqrt{2}} = \frac{1}{\sqrt{2}}[1, 0, 0, -1]^T, &
+\ket{\beta_{11}} &= \frac{\ket{01} - \ket{10}}{\sqrt{2}} = \frac{1}{\sqrt{2}}[0, 1, -1, 0]^T.
+\end{align}
+
+\begin{proposition}[Keterbelitan $\ket{\beta_{00}}$]
+Keadaan $\ket{\beta_{00}}$ tidak dapat difaktorkan menjadi produk tensor $\ket{\phi_A} \otimes \ket{\phi_B}$.
+\end{proposition}
+\begin{proof}
+Andaikan $\ket{\beta_{00}} = (a\ket{0}+b\ket{1})\otimes(c\ket{0}+d\ket{1}) = ac\ket{00} + ad\ket{01} + bc\ket{10} + bd\ket{11}$. Membandingkan koefisien dengan \eqref{eq:bell-four} menghasilkan:
+\begin{equation}
+\label{eq:entanglement-proof}
+ac = \frac{1}{\sqrt{2}}, \quad bd = \frac{1}{\sqrt{2}}, \quad ad = 0, \quad bc = 0.
+\end{equation}
+Maka determinan koefisien menghasilkan kontradiksi:
+$(ac)(bd) = \frac{1}{2} \neq 0 = (ad)(bc)$. Oleh karena itu, $\ket{\beta_{00}}$ merupakan keadaan terbelit (\emph{maximally entangled}).
+\end{proof}
+
+\subsection{Grover's Search Algorithm}
+
+Diberikan ruang pencarian berukuran $N = 2^n$ dan fungsi penanda $f : \{0,\dots,N-1\} \to \{0,1\}$ dengan $M \ge 1$ solusi ($f(x^*) = 1$). Dalam implementasi uji standar, $M = 1$ dengan satu target $x^* = x^*_0 x^*_1 \dots x^*_{n-1}$.
+
+\paragraph{1.\ Inisialisasi Superposisi Seragam.}
+Terapkan transformasi Walsh-Hadamard $H^{\otimes n}$ pada $\ket{0}^{\otimes n}$:
+\begin{equation}
+\label{eq:grover-init}
+\ket{\psi_0} = H^{\otimes n}\ket{0}^{\otimes n}
+= \left(\frac{\ket{0}+\ket{1}}{\sqrt{2}}\right)^{\otimes n}
+= \frac{1}{\sqrt{N}} \sum_{x=0}^{N-1} \ket{x}.
+\end{equation}
+
+\paragraph{2.\ Phase Oracle ($O$).}
+Oracle membalik fasa amplitudo solusi: $O\ket{x} = (-1)^{f(x)}\ket{x}$. Untuk solusi tunggal $x^*$:
+\begin{equation}
+\label{eq:grover-oracle}
+O = I_{2^n} - 2\ketbra{x^*}{x^*}.
+\end{equation}
+Dekomposisi gerbangnya memetakan $\ket{x^*}$ ke $\ket{11\dots 1}$ menggunakan gerbang $X$ hanya pada qubit $q$ dengan $x^*_q = 0$, menerapkan $MCZ$, lalu mengembalikan bit via lapisan $X$ identik:
+\begin{equation}
+\label{eq:grover-oracle-decomp}
+O = \left(\bigotimes_{q=0}^{n-1} X^{1 - x^*_q}\right) MCZ \left(\bigotimes_{q=0}^{n-1} X^{1 - x^*_q}\right).
+\end{equation}
+
+\paragraph{3.\ Operator Difusi Grover (Inversion About the Mean).}
+Definisikan operator refleksi terhadap $\ket{\psi_0}$:
+\begin{align}
+D &= 2\ketbra{\psi_0}{\psi_0} - I_{2^n}
+= 2 H^{\otimes n} \ketbra{0^{\otimes n}}{0^{\otimes n}} H^{\otimes n} - H^{\otimes n} I_{2^n} H^{\otimes n} \nonumber\\
+\label{eq:grover-diffuser}
+&= H^{\otimes n}\!\left(2\ketbra{0^{\otimes n}}{0^{\otimes n}} - I_{2^n}\right) H^{\otimes n}.
+\end{align}
+Karena $I_{2^n} - 2\ketbra{0^{\otimes n}}{0^{\otimes n}} = X^{\otimes n}\!\left(I_{2^n} - 2\ketbra{1^{\otimes n}}{1^{\otimes n}}\right) X^{\otimes n} = X^{\otimes n} (MCZ) X^{\otimes n}$, diperoleh implementasi sirkuit (identik hingga fasa global $-1$):
+\begin{equation}
+\label{eq:grover-diffuser-decomp}
+-D = H^{\otimes n} X^{\otimes n} (MCZ) X^{\otimes n} H^{\otimes n}.
+\end{equation}
+Efek fasa global $-1$ tidak mengubah probabilitas pengukuran. Agar ketiga implementasi (Rust, Qiskit, PennyLane) cocok pada level amplitudo tanpa pergeseran fasa global, seluruh kode dalam proyek ini menggunakan operator $-D$ pada \eqref{eq:grover-diffuser-decomp} sehingga satu iterasi adalah $\widetilde{G} = (-D)O = -G$.
+
+\paragraph{4.\ Interpretasi Rotasi Geometris \& Iterasi Optimal.}
+Partisikan basis komputasi menjadi superposisi ternormalisasi non-solusi $\ket{\alpha}$ dan solusi $\ket{\beta}$:
+\begin{equation}
+\label{eq:grover-plane}
+\ket{\alpha} = \frac{1}{\sqrt{N - M}}\sum_{x:\,f(x)=0} \ket{x}, \qquad
+\ket{\beta}  = \frac{1}{\sqrt{M}}\sum_{x:\,f(x)=1} \ket{x}, \qquad
+\braket{\alpha}{\beta} = 0.
+\end{equation}
+Keadaan awal terletak pada bidang 2D $\operatorname{span}\{\ket{\alpha}, \ket{\beta}\}$:
+\begin{equation}
+\label{eq:grover-theta}
+\ket{\psi_0} = \cos\frac{\theta}{2}\ket{\alpha} + \sin\frac{\theta}{2}\ket{\beta},
+\qquad \sin\frac{\theta}{2} = \sqrt{\frac{M}{N}}, \quad \cos\frac{\theta}{2} = \sqrt{\frac{N-M}{N}}.
+\end{equation}
+Aksi $O$ mencerminkan vektor terhadap sumbu $\ket{\alpha}$ (membalik tanda $\ket{\beta}$), dan aksi $D = 2\ketbra{\psi_0}{\psi_0} - I$ mencerminkan hasilnya terhadap garis $\ket{\psi_0}$. Komposisi dua refleksi pada bidang 2D menghasilkan rotasi sebesar dua kali sudut antara kedua cermin, yaitu $\theta$, menuju $\ket{\beta}$. Dengan induksi matematika, setelah $k$ iterasi $G = DO$:
+\begin{equation}
+\label{eq:grover-after-k}
+G^k \ket{\psi_0} = \cos\!\left(\frac{2k+1}{2}\theta\right)\ket{\alpha}
++ \sin\!\left(\frac{2k+1}{2}\theta\right)\ket{\beta},
+\qquad P_{\mathrm{target}}(k) = \sin^2\!\left(\frac{2k+1}{2}\theta\right).
+\end{equation}
+Amplitudo solusi mencapai maksimum ketika $\frac{2k+1}{2}\theta \approx \frac{\pi}{2}$. Untuk $N \gg M$, $\theta \approx 2\sin(\theta/2) = 2\sqrt{M/N}$, sehingga jumlah iterasi optimal adalah:
+\begin{equation}
+\label{eq:grover-opt-r}
+R = \left\lfloor \frac{\pi}{4}\sqrt{\frac{N}{M}} \right\rfloor
+\quad \xrightarrow{M=1} \quad
+R = \left\lfloor \frac{\pi}{4}\sqrt{2^n} \right\rfloor.
+\end{equation}
+
+\begin{figure}[h]
+\centering
+\begin{minipage}[c]{0.56\textwidth}
+\centering
+\begin{quantikz}[row sep=0.4cm, column sep=0.45cm]
+\lstick{$\ket{0}$} & \gate{H} & \gate[3]{O} \gategroup[3,steps=5,style={dashed,rounded corners,fill=blue!5,inner xsep=2pt},background,label style={label position=above,anchor=south,yshift=0.1cm}]{Diulang $R$ kali} & \gate{H} & \gate{X} & \ctrl{2} & \gate{X} & \gate{H} & \meter{} \\
+\lstick{$\ket{0}$} & \gate{H} & & \gate{H} & \gate{X} & \ctrl{1} & \gate{X} & \gate{H} & \meter{} \\
+\lstick{$\ket{0}$} & \gate{H} & & \gate{H} & \gate{X} & \gate{Z} & \gate{X} & \gate{H} & \meter{}
+\end{quantikz}
+\end{minipage}
+\hfill
+\begin{minipage}[c]{0.41\textwidth}
+\centering
+\begin{tikzpicture}[scale=2.1,>=stealth]
+  \draw[->,thick] (-0.15,0) -- (1.2,0) node[right] {$\ket{\alpha}$};
+  \draw[->,thick] (0,-0.55) -- (0,1.15) node[above] {$\ket{\beta}$};
+  \draw[accentblue,thick,->] (0,0) -- ({cos(18)},{sin(18)}) node[right] {$\ket{\psi_0}$};
+  \draw[accentorange,dashed,->] (0,0) -- ({cos(-18)},{sin(-18)}) node[right] {$O\ket{\psi_0}$};
+  \draw[accentteal,thick,->] (0,0) -- ({cos(54)},{sin(54)}) node[above right] {$G\ket{\psi_0}$};
+  \draw[gray,thin] (0.35,0) arc (0:18:0.35) node[midway,right,xshift=2pt,font=\scriptsize] {$\theta/2$};
+  \draw[accentteal,thin] (0.55,{0.55*tan(18)}) -- (0.55,{0.55*tan(18)});
+  \draw[accentteal,->] ({0.52*cos(18)},{0.52*sin(18)}) arc (18:54:0.52) node[midway,right,font=\scriptsize] {$\theta$};
+  \draw[gray,dotted] (0,0) circle (1);
+\end{tikzpicture}
+\end{minipage}
+\caption{Kiri: Sirkuit Grover untuk $n=3$ qubit dengan Oracle $O$ dan diffuser $-D = H^{\otimes n}X^{\otimes n}(MCZ)X^{\otimes n}H^{\otimes n}$. Kanan: Interpretasi geometris satu iterasi Grover $G=DO$ sebagai rotasi sudut $\theta$ pada bidang $\operatorname{span}\{\ket{\alpha},\ket{\beta}\}$.}
+\label{fig:grover-circuit}
+\end{figure}
+
+\subsection{Quantum Fourier Transform (QFT)}
+
+\begin{definition}[QFT]
+Transformasi Fourier kuantum pada $n$ qubit ($N = 2^n$) adalah pemetaan linear uniter yang bekerja pada basis komputasi $\ket{j}$ ($j \in \{0,\dots,N-1\}$) sebagai:
+\begin{equation}
+\label{eq:qft-def}
+\mathrm{QFT}\ket{j} = \frac{1}{\sqrt{N}} \sum_{k=0}^{N-1} e^{2\pi i j k / N} \ket{k}.
+\end{equation}
+Dengan tanda eksponensial positif $+2\pi i jk / N$ (konvensi Nielsen \& Chuang Pers.\ 5.1), aksi matriks QFT terhadap vektor standar $\mathbf{e}_j$ bertepatan tepat dengan \texttt{numpy.fft.ifft(e\_j, norm="ortho")}.
+\end{definition}
+
+\paragraph{Penurunan Representasi Produk Biner.}
+Tuliskan $j = j_1 j_2 \dots j_n$ dan $k = k_1 k_2 \dots k_n$ dalam biner (mengikuti indeks buku Nielsen \& Chuang, $j_1$ adalah MSB dan $j_n$ adalah LSB), sehingga $k/2^n = \sum_{l=1}^{n} k_l 2^{-l}$. Substitusi ke \eqref{eq:qft-def}:
+\begin{align}
+\mathrm{QFT}\ket{j}
+&= \frac{1}{2^{n/2}} \sum_{k_1=0}^{1}\cdots\sum_{k_n=0}^{1}
+   \exp\!\left(2\pi i j \sum_{l=1}^{n} k_l 2^{-l}\right) \ket{k_1 \dots k_n} \nonumber\\
+&= \frac{1}{2^{n/2}} \sum_{k_1=0}^{1}\cdots\sum_{k_n=0}^{1}
+   \bigotimes_{l=1}^{n} e^{2\pi i j k_l 2^{-l}} \ket{k_l} \nonumber\\
+\label{eq:qft-factor}
+&= \frac{1}{2^{n/2}} \bigotimes_{l=1}^{n}
+   \left(\ket{0} + e^{2\pi i j 2^{-l}} \ket{1}\right).
+\end{align}
+Untuk setiap $l$, uraikan $j 2^{-l}$ ke dalam bagian bilangan bulat dan bagian pecahan biner:
+\begin{equation}
+\label{eq:qft-frac}
+j 2^{-l} = \underbrace{\sum_{r=1}^{n-l} j_r 2^{n-r-l}}_{\in\,\mathbb{Z}}
++ \sum_{r=n-l+1}^{n} j_r 2^{n-r-l}
+\equiv (\text{bilangan bulat}) + 0.j_{n-l+1} j_{n-l+2} \dots j_n.
+\end{equation}
+Karena $e^{2\pi i m} = 1$ untuk setiap $m \in \mathbb{Z}$, hanya bagian pecahan yang bertahan, menghasilkan representasi produk terkenal:
+\begin{equation}
+\label{eq:qft-product}
+\mathrm{QFT}\ket{j_1 j_2 \dots j_n}
+= \frac{1}{2^{n/2}}
+\left(\ket{0} + e^{2\pi i\, 0.j_n}\ket{1}\right)
+\otimes \left(\ket{0} + e^{2\pi i\, 0.j_{n-1} j_n}\ket{1}\right)
+\otimes \cdots
+\otimes \left(\ket{0} + e^{2\pi i\, 0.j_1 \dots j_n}\ket{1}\right).
+\end{equation}
+
+\paragraph{Konstruksi Sirkuit \& Kompleksitas.}
+Untuk qubit $q_0$ (memegang $j_1$): gerbang $H$ menghasilkan $\frac{1}{\sqrt{2}}(\ket{0} + e^{2\pi i\, 0.j_1}\ket{1})$. Rangkaian $CR_2, CR_3, \dots, CR_n$ yang dikontrol oleh $q_1, q_2, \dots, q_{n-1}$ menambahkan fasa $e^{2\pi i\, 0.0 j_2}$, $e^{2\pi i\, 0.00 j_3}$, hingga $e^{2\pi i\, 0.0\dots 0 j_n}$ apabila qubit kontrol bernilai $1$, sehingga menghasilkan faktor terakhir pada \eqref{eq:qft-product}. Mengulangi pola ini pada $q_1, \dots, q_{n-1}$ memproduksi seluruh faktor dalam urutan terbalik. Akhirnya, $\lfloor n/2 \rfloor$ gerbang $\mathrm{SWAP}(q_r, q_{n-1-r})$ mengembalikan urutan qubit ke susunan \eqref{eq:qft-product}.
+
+Jumlah gerbang total adalah:
+\begin{equation}
+\label{eq:qft-complexity}
+\underbrace{n}_{\text{gerbang } H}
++ \underbrace{\frac{n(n-1)}{2}}_{\text{gerbang } CR_k}
++ \underbrace{\left\lfloor \frac{n}{2} \right\rfloor}_{\text{SWAP}}
+= \frac{n^2 + n}{2} + \left\lfloor \frac{n}{2} \right\rfloor = \Theta(n^2),
+\end{equation}
+dibandingkan kompleksitas \emph{Fast Fourier Transform} (FFT) klasik $O(n 2^n)$ (catatan: simulasi klasik QFT tetap memerlukan waktu $O(n^2 2^n)$ karena setiap gerbang memperbarui $2^n$ amplitudo).
+
+\begin{figure}[h]
+\centering
+\begin{quantikz}[row sep=0.45cm, column sep=0.42cm]
+\lstick{$\ket{j_1}$} & \gate{H} & \gate{R_2} & \gate{R_3} & \gate{R_4} & \qw      & \qw        & \qw        & \qw      & \qw        & \qw      & \swap{3} & \qw \\
+\lstick{$\ket{j_2}$} & \qw      & \ctrl{-1}  & \qw        & \qw        & \gate{H} & \gate{R_2} & \gate{R_3} & \qw      & \qw        & \qw      & \qw      & \swap{1} \\
+\lstick{$\ket{j_3}$} & \qw      & \qw        & \ctrl{-2}  & \qw        & \qw      & \ctrl{-1}  & \qw        & \gate{H} & \gate{R_2} & \qw      & \qw      & \targX{} \\
+\lstick{$\ket{j_4}$} & \qw      & \qw        & \qw        & \ctrl{-3}  & \qw      & \qw        & \ctrl{-2}  & \qw      & \ctrl{-1}  & \gate{H} & \targX{} & \qw
+\end{quantikz}
+\caption{Sirkuit QFT 4-qubit dengan urutan qubit \emph{big-endian} (kawat atas = MSB $j_1$, kawat bawah = LSB $j_4$) dan lapisan $\mathrm{SWAP}$ akhir.}
+\label{fig:qft-circuit}
+\end{figure}
+
+\subsection{Sirkuit Berparameter \& Aturan \textit{Parameter-Shift}}
+
+Tinjau sirkuit variasional 2-qubit berparameter sudut $\theta \in \mathbb{R}$:
+\begin{figure}[h]
+\centering
+\begin{quantikz}[row sep=0.45cm, column sep=0.8cm]
+\lstick{$\ket{0}$} & \gate{R_y(\theta)} & \ctrl{1} & \rstick[2]{$\ket{\psi(\theta)}$}\qw \\
+\lstick{$\ket{0}$} & \qw                & \targ{}  & \qw
+\end{quantikz}
+\caption{Sirkuit berparameter 2-qubit untuk uji diferensiasi kuantum.}
+\label{fig:param-circuit}
+\end{figure}
+
+Dari persamaan \eqref{eq:gate-ry} dan \eqref{eq:gate-cnot}, keadaan keluaran sirkuit adalah:
+\begin{equation}
+\label{eq:param-state}
+\ket{\psi(\theta)} = \mathrm{CNOT}_{0\to 1}\bigl(R_y(\theta) \otimes I\bigr)\ket{00}
+= \cos\frac{\theta}{2}\ket{00} + \sin\frac{\theta}{2}\ket{11}.
+\end{equation}
+
+\paragraph{Evaluasi Analitik Observabel.}
+Perhatikan observabel $Z_0 \otimes Z_1 = \diag(1, -1, -1, 1)$ yang mengukur paritas kedua qubit:
+\begin{equation}
+\label{eq:param-ezz}
+E_{ZZ}(\theta) = \expval{\psi(\theta)}{Z_0 \otimes Z_1}
+= (+1)\cos^2\frac{\theta}{2} + (+1)\sin^2\frac{\theta}{2} = 1,
+\qquad \frac{\partial E_{ZZ}}{\partial \theta} = 0.
+\end{equation}
+Secara fisis, $\ket{\psi(\theta)}$ selalu berada di subruang paritas genap $\operatorname{span}\{\ket{00}, \ket{11}\}$, sehingga $E_{ZZ}(\theta)$ bernilai konstan $1$ terhadap $\theta$ (invariansi paritas). Agar benchmarking komputasi gradien juga memverifikasi turunan tak-trivial, kita ikut mengevaluasi observabel lokal $Z_0 \otimes I_1 = \diag(1, 1, -1, -1)$:
+\begin{equation}
+\label{eq:param-ez0}
+E_{Z_0}(\theta) = \expval{\psi(\theta)}{Z_0 \otimes I_1}
+= (+1)\cos^2\frac{\theta}{2} + (-1)\sin^2\frac{\theta}{2} = \cos\theta,
+\qquad \frac{\partial E_{Z_0}}{\partial \theta} = -\sin\theta.
+\end{equation}
+
+\paragraph{Penurunan \textit{Parameter-Shift Rule}.}
+Untuk fungsi biaya $E(\theta) = \bra{0} V^\dagger U^\dagger(\theta) M U(\theta) V \ket{0}$ dengan generator Pauli $G$ yang memenuhi $G^2 = I$ sehingga $U(\theta) = \exp(-i\frac{\theta}{2}G) = \cos\frac{\theta}{2}I - i\sin\frac{\theta}{2}G$, diferensiasi terhadap $\theta$ memberikan:
+\begin{equation}
+\label{eq:psr-deriv}
+\frac{\partial E}{\partial \theta}
+= \frac{i}{2}\bra{\phi} U^\dagger(\theta)[G, M'] U(\theta) \ket{\phi},
+\end{equation}
+di mana $\ket{\phi} = V\ket{0}$ dan $M'$ adalah observabel terkonjugasi oleh gerbang setelah $U(\theta)$. Menggunakan identitas komutator untuk operator involutif $G^2 = I$:
+\begin{equation}
+\label{eq:psr-comm}
+\begin{aligned}
+[G, M'] &= i\!\left[U^\dagger\!\left(+\frac{\pi}{2}\right) M' U\!\left(+\frac{\pi}{2}\right)
+- U^\dagger\!\left(-\frac{\pi}{2}\right) M' U\!\left(-\frac{\pi}{2}\right)\right].
+\end{aligned}
+\end{equation}
+Substitusi \eqref{eq:psr-comm} ke \eqref{eq:psr-deriv} menghasilkan \textbf{aturan \emph{parameter-shift} eksak}:
+\begin{equation}
+\label{eq:psr-final}
+\frac{\partial E}{\partial \theta}
+= \frac{1}{2}\!\left[E\!\left(\theta + \frac{\pi}{2}\right) - E\!\left(\theta - \frac{\pi}{2}\right)\right].
+\end{equation}
+Pada $E_{ZZ}(\theta)$: $\frac{1}{2}[1 - 1] = 0$. Pada $E_{Z_0}(\theta)$: $\frac{1}{2}[\cos(\theta+\frac{\pi}{2}) - \cos(\theta-\frac{\pi}{2})] = \frac{1}{2}[-\sin\theta - \sin\theta] = -\sin\theta$, eksak tanpa galat beda hingga.
+
+\section{Analisis Kompleksitas \& Matriks Perbandingan Arsitektur}
+\label{sec:kompleksitas}
+
+\subsection{Skala Memori \textit{Statevector} dan Pertimbangan Perangkat Keras}
+
+Setiap amplitudo presisi ganda membutuhkan 16 byte ($2 \times 8$ byte untuk bagian riil dan imajiner). Untuk $n$ qubit, ukuran vektor keadaan adalah $16 \times 2^n$ byte:
+\begin{equation}
+\label{eq:mem-formula}
+\mathrm{Mem}(n) = 2^{n+4}\text{ byte} = 2^{n-16}\text{ MiB}.
+\end{equation}
+
+\begin{table}[h]
+\centering
+\caption{Pertumbuhan memori \emph{statevector} (\texttt{Complex64}/\texttt{complex128}) terhadap jumlah qubit $n$ dan rezim perangkat keras target (Intel Core i5-13420H + NVIDIA RTX 4050 6~GB VRAM).}
+\label{tab:memory-scaling}
+\begin{tabular}{@{}rrcp{6.5cm}@{}}
+\toprule
+$n$ & Amplitudo ($2^n$) & Memori & Rezim Perangkat Keras Optimal \\
+\midrule
+2  & 4           & 64 B   & CPU Register / L1 Cache \\
+8  & 256         & 4 KiB  & CPU L1 Cache \\
+12 & 4\,096      & 64 KiB & CPU L2 Cache \\
+16 & 65\,536     & 1 MiB  & CPU L3 Cache (zona manis \emph{multi-thread}) \\
+20 & 1\,048\,576 & 16 MiB & CPU RAM / L3 Cache (batas atas uji CPU utama) \\
+24 & 16\,777\,216 & 256 MiB & Kandidat akselerasi GPU (\texttt{cudarc} / \texttt{lightning.gpu}) \\
+26 & 67\,108\,864 & 1 GiB  & Batas praktis nyaman pada RTX 4050 (6 GB VRAM) \\
+28 & 268\,435\,456 & 4 GiB & Mendekati batas VRAM 6 GB (tanpa buffer kerja besar) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Untuk $n \le 20$ ($\le 16\text{ MiB}$), seluruh vektor keadaan muat di \emph{cache} CPU/DRAM dengan latensi akses sangat rendah. Penggunaan GPU pada rezim ini justru didominasi \emph{overhead} peluncuran kernel dan transfer host-to-device PCIe, sehingga benchmark utama dijalankan pada CPU sedangkan ekstensi GPU disiapkan secara modular untuk $22 \le n \le 26$.
+
+\subsection{Kompleksitas Teoretis per Gerbang dan Algoritma}
+
+\begin{table}[h]
+\centering
+\caption{Kompleksitas waktu dan memori tambahan simulasi \emph{statevector} (metode \emph{bitwise}) dibandingkan representasi matriks padat dan algoritma klasik setara.}
+\label{tab:complexity}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Operasi / Algoritma & Jumlah Gerbang & Waktu Simulator \emph{Bitwise} & Catatan / Pembanding \\
+\midrule
+Gerbang 1-qubit (umum) & $1$ & $O(2^n)$ & Matriks padat: $O(4^n)$ \\
+CNOT / $CZ$ / $CR_k$ / SWAP & $1$ & $O(2^n)$ & Memori tambahan $O(1)$ \\
+$MCZ$ ($n$-qubit) & $1$ & $O(1)$--$O(2^n)$ & Hanya 1 amplitudo berubah tanda \\
+Bell States ($n=2$) & $2$ & $O(1)$ & Dominasi \emph{framework overhead} \\
+QFT ($n$-qubit) & $\Theta(n^2)$ & $O(n^2 2^n)$ & FFT klasik: $O(n 2^n)$ \\
+Grover ($n$-qubit, $M=1$) & $R\cdot O(n)$ & $O(n\, 2^{3n/2})$ & $R = \lfloor\frac{\pi}{4}2^{n/2}\rfloor$ \\
+Parameter-Shift (2-qubit) & $4$ eval & $O(1)$ per step & 2 eval per observabel per step \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Matriks Perbandingan Paradigma Multi-Stack}
+
+\begin{table}[h]
+\centering
+\caption{Perbandingan arsitektural antara ketiga ekosistem yang diimplementasikan pada proyek \texttt{quantum-formulation-bench}.}
+\label{tab:paradigm-matrix}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{3.9cm}@{}}
+\toprule
+Aspek & Rust Murni (\texttt{rust\_qsim}) & Qiskit (\texttt{Statevector} / \texttt{Aer}) & PennyLane (\texttt{default} / \texttt{lightning}) \\
+\midrule
+Paradigma Pemrograman & Aljabar linear \emph{bitwise} langsung atas \texttt{Vec<Complex64>} & \emph{Object-oriented circuit builder} + transpiler & \emph{Functional differentiable QNode} \\
+Konvensi Endianness & \emph{Big-endian} (Nielsen \& Chuang) & \emph{Little-endian} (perlu $P_{\mathrm{rev}}^{(n)}$) & \emph{Big-endian} (Nielsen \& Chuang) \\
+Eksekusi & Native machine code (LLVM \texttt{-O3}, LTO) + \texttt{rayon} & Python wrapper + backend NumPy / C++ (\texttt{Aer}) & Python (\texttt{default.qubit}) / C++ (\texttt{lightning.qubit}) \\
+Diferensiasi Otomatis & Manual (\emph{parameter-shift} eksplisit) & \emph{Parameter-shift} / \texttt{Estimator} & Bawaan: \texttt{qml.grad} (\emph{backprop}/\emph{adjoint}) \\
+Ekstensi GPU Opsional & \texttt{cudarc} (CUDA) & \texttt{qiskit-aer-gpu} & \texttt{lightning.gpu} \\
+Keunggulan Utama & \emph{Overhead} nol, sangat cepat untuk kernel khusus \& $n$ besar & Ekosistem perangkat keras nyata, transpiler matang & Riset QML/VQE, ergonomi gradien terbaik \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{Referensi}
+\begin{enumerate}[leftmargin=1.5em]
+\item M.\ A.\ Nielsen dan I.\ L.\ Chuang, \emph{Quantum Computation and Quantum Information} (10th Anniversary Edition), Cambridge University Press, 2010.
+\item Qiskit Contributors, \emph{Qiskit Documentation} (API v1.x/v2.x), IBM Quantum, \url{https://quantum.cloud.ibm.com/docs}.
+\item V.\ Bergholm et al., \emph{PennyLane: Automatic differentiation of hybrid quantum-classical computations}, arXiv:1811.04968, 2018.
+\item M.\ Schuld, V.\ Bergholm, C.\ Gogolin, J.\ Izaac, dan N.\ Killoran, \emph{Evaluating analytic gradients on quantum hardware}, Phys.\ Rev.\ A \textbf{99}, 032331, 2019.
+\end{enumerate}
+
+\end{document}

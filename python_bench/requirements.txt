@@ -1,0 +1,8 @@
+qiskit>=1.2
+qiskit-aer>=0.15
+pennylane>=0.38
+pennylane-lightning>=0.38
+numpy>=1.26
+pandas>=2.2
+matplotlib>=3.8
+scipy>=1.13
