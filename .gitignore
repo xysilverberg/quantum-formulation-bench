@@ -6,8 +6,6 @@ __pycache__/
 rust_qsim/target/
 
 docs/revtex4-2-tds/
-docs/paper_revtex_id/
-docs/paper_revtex_en/
 
 *.aux
 *.bbl
