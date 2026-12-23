@@ -1,4 +1,4 @@
-# Quantum Formulation & Multi-Stack Benchmark
+# Quantum Simulation Multi-Stack Benchmark
 
 ![Rust](https://img.shields.io/badge/Rust-1.99+-000000?logo=rust&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
@@ -7,17 +7,17 @@
 ![REVTeX](https://img.shields.io/badge/Paper-REVTeX_4.2_(APS/PRA)-005A9C)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-A reproducible quantum simulation study that translates textbook Dirac formalism
-(*Nielsen & Chuang, 10th Anniversary Edition, 2010*) into zero-matrix-allocation
-bitwise kernels in pure **Rust**, cross-validated against **Qiskit**
-(`Statevector` & `AerSimulator`) and **PennyLane** (`default.qubit` &
-`lightning.qubit`), and accompanied by an APS **REVTeX 4.2** report.
+A reproducible quantum simulation benchmark comparing a zero-matrix-allocation
+bitwise statevector engine in pure **Rust** against **Qiskit** (`Statevector` &
+`AerSimulator`) and **PennyLane** (`default.qubit` & `lightning.qubit`),
+accompanied by an APS **REVTeX 4.2** report complete with mathematical and
+circuit appendices.
 
 ## Documents
 
-- **English Benchmark Paper (REVTeX 4.2, Overleaf-ready):**
+- **English Benchmark Paper (REVTeX 4.2, with mathematical & circuit appendices):**
   [docs/paper/main.pdf](docs/paper/main.pdf) | [docs/paper/main.tex](docs/paper/main.tex) | [docs/paper/references.bib](docs/paper/references.bib)
-- **First-Principles Derivations (LaTeX + `quantikz`):**
+- **Extended Derivations (LaTeX + `quantikz`):**
   [docs/quantum_first_principles.pdf](docs/quantum_first_principles.pdf) | [docs/quantum_first_principles.tex](docs/quantum_first_principles.tex)
 
 ## Highlights

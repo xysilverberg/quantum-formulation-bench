@@ -1,25 +1,27 @@
-\documentclass[
- reprint,
- amsmath,
- amssymb,
- aps,
- pra,
- floatfix,
-]{revtex4-2}
+\documentclass[reprint, amsmath, amssymb, aps, pra, floatfix]{revtex4-2}
 
 \usepackage{graphicx}
 \usepackage{dcolumn}
 \usepackage{bm}
+\usepackage{tikz}
+\usepackage{quantikz}
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
 
 \graphicspath{{figures/}}
+
+\providecommand{\ket}[1]{\left\lvert #1 \right\rangle}
+\providecommand{\bra}[1]{\left\langle #1 \right\rvert}
+\providecommand{\braket}[2]{\left\langle #1 \middle\vert #2 \right\rangle}
+\providecommand{\ketbra}[2]{\left\lvert #1 \right\rangle\!\left\langle #2 \right\rvert}
+\providecommand{\expval}[2]{\left\langle #1 \middle\vert #2 \middle\vert #1 \right\rangle}
+\providecommand{\diag}{\operatorname{diag}}
 
 \setcounter{dbltopnumber}{3}
 \renewcommand{\dbltopfraction}{0.95}
 
 \begin{document}
 
-\title{From First Principles to Practical Performance: A Narrative Comparison\\
+\title{From Textbook Formalism to Practical Performance: A Narrative Comparison\\
 of Rust, Qiskit, and PennyLane Quantum Simulators}
 
 \author{Hendra}
@@ -33,18 +35,18 @@ their circuit-building abstractions and runtime dispatch obscure the underlying
 unitary structure and cost of statevector evolution. Moreover, subtle
 differences in qubit-ordering conventions and global phase handling can break
 strict mathematical equivalence across ecosystems. To address this gap, we
-present a unified first-principles simulation study that translates textbook
-Dirac formalism directly into zero-matrix-allocation bitwise kernels in pure
-Rust and aligns them exactly with circuit-centric (Qiskit) and
-differentiable-programming (PennyLane) paradigms. Through explicit
-bit-reversal mapping and identical gate decompositions, all three stacks
-realize the same quantum evolutions across entanglement preparation, amplitude
-amplification, Fourier transformation, and variational differentiation.
-Separating circuit construction from pure state evolution reveals distinct
-operational regimes governed by framework dispatch, cache locality,
-thread-pool synchronization, and automatic differentiation ergonomics. These
-insights establish a principled perspective for selecting quantum simulation
-architectures aligned with the structure of the task at hand.
+present a unified simulation study that translates textbook Dirac formalism
+directly into zero-matrix-allocation bitwise kernels in pure Rust and aligns
+them exactly with circuit-centric (Qiskit) and differentiable-programming
+(PennyLane) paradigms. Through explicit bit-reversal mapping and identical
+gate decompositions, all three stacks realize the same quantum evolutions
+across entanglement preparation, amplitude amplification, Fourier
+transformation, and variational differentiation. Separating circuit
+construction from pure state evolution reveals distinct operational regimes
+governed by framework dispatch, cache locality, thread-pool synchronization,
+and automatic differentiation ergonomics. These insights establish a principled
+perspective for selecting quantum simulation architectures aligned with the
+structure of the task at hand.
 \end{abstract}
 
 \maketitle
@@ -55,8 +57,8 @@ Classical statevector simulation serves as the essential bridge between
 quantum information theory and physical quantum processors. Before an
 algorithm ever executes on noisy hardware, its unitary logic, interference
 patterns, and measurement statistics are shaped and verified inside exact
-Hilbert-space representations grounded in textbook conventions such as Nielsen
-and Chuang~\cite{nielsen2010quantum}. As quantum workflows have matured from
+Hilbert-space representations grounded in standard textbook
+conventions~\cite{nielsen2010quantum}. As quantum workflows have matured from
 small pedagogical circuits to deep search routines and hybrid variational
 loops, the software layer mediating between mathematical equations and machine
 instructions has become just as consequential as the algorithms themselves.
@@ -73,14 +75,15 @@ high-level abstractions dramatically improve developer productivity, they also
 introduce layers of object construction, convention translation, and runtime
 dispatch that can mask where computational effort actually resides.
 
-Returning to first principles offers a clean lens through which to see past
-those layers. Every elementary gate in quantum computing acts locally on a
-single qubit or a small subset of qubits, partitioning the full statevector
-into independent amplitude pairs without ever assembling a dense operator
-matrix. Implementing these exact in-place bitwise updates directly in compiled
-Rust---in both sequential and Rayon-parallel forms~\cite{rayon_rs}---creates a
-transparent baseline that reflects the intrinsic memory traffic and arithmetic
-cost of unitary evolution itself, free from interpreted-language orchestration.
+Examining quantum gates directly in terms of their local amplitude updates
+offers a clean lens through which to see past those layers. Every elementary
+gate acts only on a single qubit or a small subset of qubits, partitioning the
+full statevector into independent amplitude pairs without ever assembling a
+dense operator matrix. Implementing these exact in-place bitwise updates
+directly in compiled Rust---in both sequential and Rayon-parallel
+forms~\cite{rayon_rs}---creates a transparent baseline that reflects the
+intrinsic memory traffic and arithmetic cost of unitary evolution itself, free
+from interpreted-language orchestration.
 
 In this paper, we follow the complete trajectory from mathematical convention
 to practical execution across four canonical workloads: Bell-state
@@ -90,81 +93,71 @@ gradients. Rather than treating simulation as a simple speed contest, we use
 exact cross-stack alignment to uncover which ecosystem truly excels in each
 regime---separating setup overhead from gate evolution, exposing where
 parallelism helps or hinders, and weighing raw execution efficiency against
-differentiation ergonomics. The remainder of the paper is organized as
-follows: Sec.~\ref{sec:formulation} outlines the conceptual foundation and
-fair-comparison rules; Sec.~\ref{sec:setup} describes the testbed and
-equivalence checks; Sec.~\ref{sec:results} delivers the narrative analysis of
-which simulator performs better and why; and Sec.~\ref{sec:conclusion} closes
-with practical guidance for choosing among the three paradigms.
+differentiation ergonomics. Section~\ref{sec:formulation} outlines the
+conceptual basis for fair comparison; Sec.~\ref{sec:setup} describes the
+testbed and equivalence checks; Sec.~\ref{sec:results} presents the narrative
+analysis of which simulator performs better and why; and
+Sec.~\ref{sec:conclusion} closes with practical guidance for choosing among
+the three paradigms. Detailed mathematical derivations and quantum circuit
+diagrams are collected in Appendices~\ref{app:bitwise} and~\ref{app:circuits}.
 
-\section{\label{sec:formulation}From Quantum Principles to Fair Comparison}
+\section{\label{sec:formulation}Conceptual Basis for Fair Comparison}
 
-A naive simulator follows textbook matrix multiplication literally: to apply a
-gate to an $n$-qubit register, it builds a massive matrix of size
-$2^n \times 2^n$ and multiplies it by the statevector. That approach collapses
-rapidly as $n$ grows. Yet quantum logic is inherently local. A single-qubit
-gate never mixes arbitrary states; it only couples pairs of amplitudes whose
-binary indices differ at the target qubit position:
-\begin{equation}
-  \begin{bmatrix} a'_{i_0} \\ a'_{i_1} \end{bmatrix}
-  =
-  \begin{bmatrix} u_{00} & u_{01} \\ u_{10} & u_{11} \end{bmatrix}
-  \begin{bmatrix} a_{i_0} \\ a_{i_1} \end{bmatrix}.
-  \label{eq:bitwise-pair}
-\end{equation}
-By stepping directly through these pairs in memory, our pure Rust baseline
-updates the statevector in place with zero matrix allocation and virtually no
-extra memory, cutting the work per gate from quadratic to linear in the
-statevector length. Controlled operations and qubit swaps follow the same
-principle, touching only the amplitudes selected by simple bit conditions. When
-the statevector becomes large enough, those independent pair updates can also
-be distributed across multiple CPU cores using Rayon~\cite{rayon_rs}.
+A naive simulator executes textbook matrix multiplication literally,
+constructing an exponentially large operator matrix for every gate before
+multiplying it against the statevector. That approach becomes impractical
+almost immediately as register width increases. Because elementary quantum
+gates act locally, an entire statevector can instead be evolved by sweeping
+through independent pairs of amplitudes directly in memory, eliminating dense
+matrix allocation and reducing the auxiliary footprint to a constant.
+Controlled gates and qubit swaps follow the same local structure, touching
+only those amplitudes selected by simple bit conditions. When the statevector
+grows sufficiently large, these independent pair updates can also be
+distributed across multiple processor cores using Rayon~\cite{rayon_rs}.
 
-Comparing different quantum libraries, however, demands more than fast
-arithmetic---it requires ensuring every simulator is genuinely solving the same
-mathematical problem. Two subtle conventions routinely trip up cross-stack
-studies. First, qubit ordering differs: Nielsen and
-Chuang~\cite{nielsen2010quantum}, PennyLane, and our Rust simulator read
-qubits from most significant to least significant (big-endian), whereas Qiskit
-reverses that order (little-endian). Reordering Qiskit's output bits brings all
-statevectors into exact agreement. Second, equivalent circuit decompositions
-can differ by an unobservable minus sign (a global phase). By adopting
-identical reflection signs in Grover's search~\cite{grover1996fast} and
-identical phase conventions in the QFT, all six configurations produce
-amplitude-for-amplitude identical quantum states.
+Meaningful comparison across ecosystems demands more than efficient
+arithmetic---it requires guaranteeing that every simulator evolves the exact
+same mathematical state. Two quiet differences routinely undermine cross-stack
+studies. First, qubit ordering conventions differ between big-endian tools
+(our Rust implementation and PennyLane) and little-endian tools (Qiskit).
+Applying an explicit bit-reversal permutation reconciles both views into
+exact amplitude agreement. Second, algebraically equivalent circuit
+decompositions can introduce an unobservable global minus sign. Choosing
+identical reflection and phase conventions ensures that all six tested
+configurations agree amplitude for amplitude rather than merely in measurement
+probabilities. Full algebraic definitions and circuit schematics appear in
+Appendices~\ref{app:bitwise} and~\ref{app:circuits}.
 
 \section{\label{sec:setup}Testbed and Equivalence Verification}
 
-All experiments were run on a mainstream laptop (Acer Nitro V15, Ubuntu Linux)
-equipped with a 13th Gen Intel Core i5-13420H processor (12 logical threads)
-and an NVIDIA GeForce RTX 4050 Laptop GPU with 6\,GB of video memory. For
-circuits up to 20 qubits, the entire complex statevector spans between 64 bytes
-and 16 megabytes---comfortably small enough to live in fast CPU cache and
-system memory. Pushing those sizes onto a GPU would actually slow execution
-down because copying data over the PCIe bus costs more than the computation
-itself; accordingly, our main study stays on the CPU, reserving GPU backends
-for larger 22-to-26-qubit regimes where video memory bandwidth pays off.
+All experiments were executed on a mainstream laptop running Linux with a
+multi-core consumer processor and a dedicated mobile graphics accelerator.
+Across the qubit counts examined in our primary study, the entire complex
+statevector fits comfortably within processor cache or main system memory.
+Offloading such compact registers onto a discrete GPU typically hurts rather
+than helps latency because transferring data across the host-to-device bus
+outweighs the arithmetic itself; accordingly, our core comparison stays on
+the CPU, while GPU-accelerated backends remain naturally suited to larger
+memory-bound registers.
 
 We evaluate six simulator configurations spanning three software philosophies:
 sequential pure Rust, parallel pure Rust (Rayon), Qiskit with its lightweight
 Statevector engine, Qiskit with its compiled C++ Aer backend, PennyLane with
 its Python-native default engine, and PennyLane with its compiled C++ Lightning
-engine. Every run begins with two untimed warm-up passes so caches and thread
-pools are ready before recording begins. Crucially, our timer splits every
-experiment into two chapters: the time spent building circuits or allocating
-memory, and the time spent actually evolving the quantum state. A strict
-90-second cap per configuration and progressive skip rules keep large Grover
-sweeps responsive without starving the rest of the suite.
+engine. Every measurement begins with untimed warm-up passes so caches and
+thread pools stabilize before timing starts. Crucially, each run separates
+preparation cost---building circuit objects or allocating memory---from pure
+unitary evolution. Progressive skip thresholds and per-configuration time caps
+prevent exponentially deep Grover circuits from stalling the overall sweep.
 
-Before trusting a single millisecond of timing data, we verified that every
-simulator agrees with exact analytical solutions across sixteen test cases
-covering all four Bell states, Grover's search at three, four, and six
-qubits, the QFT at two, four, and six qubits, and a two-qubit variational
-circuit evaluated across six rotation angles. As shown in
-Table~\ref{tab:validation}, every single configuration passed well beyond our
-strict accuracy bar of one part in a trillion---confirming that the speed
-differences reported next are real architectural effects, not mathematical
-shortcuts.
+Before interpreting any runtime curve, we verified that every simulator
+reproduces exact analytical solutions across sixteen validation cases spanning
+all four Bell states, Grover's search at multiple register sizes, the QFT on
+non-symmetric basis inputs, and a variational circuit evaluated across several
+rotation angles. As summarized in Table~\ref{tab:validation}, every single
+configuration agrees with theory near machine precision, confirming that the
+performance differences discussed below reflect genuine architectural behavior
+rather than numerical shortcuts.
 
 \begin{table*}[t]
 \caption{\label{tab:validation}Cross-stack equivalence verification comparing
@@ -187,113 +180,109 @@ Variational grad.\ (6 angles)\footnote{Analytic expectation values and parameter
 
 \subsection{Scaling on QFT and Grover: Native Simplicity vs.\ Parallel Overhead}
 
-Figure~\ref{fig:scaling} tells two strikingly different stories depending on
-how large the quantum state is. At the small end (up to 8 qubits), the verdict
-is immediate and lopsided: sequential Rust is in a league of its own.
-Preparing a Bell state takes under one tenth of a microsecond in Rust, whereas
-Python-hosted frameworks spend one to nearly seven milliseconds just waking up
-their abstractions and dispatching the call. In other words, on small circuits,
-the vast majority of what a Python user waits for is not quantum physics at
-all---it is software choreography.
+Figure~\ref{fig:scaling} tells two distinct stories depending on how large the
+quantum state grows. On small, cache-resident circuits, sequential Rust is
+decisively ahead of every alternative. Preparing an entangled state completes
+almost instantaneously in compiled native code, whereas Python-hosted
+frameworks spend orders of magnitude longer simply waking up their
+abstractions and dispatching the call. In this regime, nearly all the time a
+user perceives in Python is software choreography rather than quantum linear
+algebra.
 
 \begin{figure*}[t]
   \includegraphics[width=0.90\textwidth]{fig1_scaling_log.pdf}
   \caption{\label{fig:scaling}Total runtime (mean $\pm 1\sigma$, logarithmic
   scale) versus qubit count $n$ across all six simulator configurations for
   (a)~the QFT and (b)~Grover's search. Parallel Rust pays thread-coordination
-  overhead across mid-sized circuits before finally overtaking sequential Rust
-  at 20-qubit QFT. On Grover's search up to 14 qubits, sequential Rust remains
+  overhead across mid-sized circuits before overtaking sequential Rust at
+  $n=20$ on the QFT. On Grover's search up to $n=14$, sequential Rust remains
   the clear winner.}
 \end{figure*}
 
-Equally revealing is what happens when we turn on multi-threading in Rust. One
-might assume more CPU cores always mean faster simulation, yet
-Fig.~\ref{fig:scaling} proves the opposite across medium-sized circuits. As
-soon as parallel execution activates at 10 qubits, coordinating twelve threads
-after every individual gate costs far more time than updating a few kilobytes
-of memory sequentially. Only when the QFT reaches 20 qubits (16 megabytes of
-state amplitudes) is there finally enough arithmetic per gate to repay that
-coordination cost: parallel Rust overtakes sequential Rust ($139.47$\,ms vs.\
-$223.74$\,ms) and claims the overall crown. On Grover's search up to 14 qubits,
-by contrast, the statevector never exceeds 256 kilobytes while the algorithm
-repeats a hundred deep iterations; thread synchronization dominates every step,
-leaving sequential Rust ($69.62$\,ms) cleanly ahead of every rival by more
-than an order of magnitude. Among Python-hosted tools, the compiled C++
-engines---Qiskit Aer and PennyLane Lightning---are decisively better choices
-than pure-Python or NumPy backends once circuits grow past a dozen qubits.
+Equally instructive is the behavior of multi-threading in Rust. More cores do
+not automatically yield faster simulation. Across medium-sized registers,
+activating parallel execution introduces barrier and synchronization overhead
+after every single gate that overwhelms the modest arithmetic performed on
+cache-resident amplitudes. Only on the largest tested QFT instances---where
+each gate sweeps across a vector large enough to saturate per-core cache---does
+arithmetic work finally amortize thread coordination, allowing parallel Rust
+to overtake sequential Rust and claim the overall lead (see
+Table~\ref{tab:key-numbers}). On Grover's search throughout the tested range,
+the statevector remains compact while the circuit repeats many deep
+iterations; thread synchronization dominates every step, leaving sequential
+Rust cleanly ahead of every rival. Among Python-hosted tools, the compiled C++
+engines---Qiskit Aer and PennyLane Lightning---consistently outclass
+pure-Python and NumPy backends once registers move beyond toy sizes.
 
 \subsection{Hidden Costs: Circuit Construction vs.\ Pure Simulation}
 
-To understand why Python ecosystems trail on small and medium circuits,
-Fig.~\ref{fig:overhead} splits total time into pure simulation (solid curves)
-and preparation overhead (dashed curves). The contrast is stark. For Rust,
-allocating the statevector is practically free---sitting orders of magnitude
-below execution across Grover and comfortably beneath execution across the QFT.
-Qiskit behaves very differently: building and validating circuit objects grows
-steadily with circuit depth, eventually accounting for roughly a quarter of
-Aer's entire runtime on 12-qubit Grover and reaching over a hundred
-milliseconds at 14 qubits. PennyLane tells a third story: its setup cost stays
-remarkably flat around one millisecond regardless of circuit size, meaning its
-small-circuit lag comes from Python dispatching each circuit call rather than
-from constructing the device itself. The practical lesson is clear: when
-running thousands of distinct circuits inside a Python loop, object creation
-and call dispatch can quietly steal a major fraction of your compute budget.
+To explain why Python ecosystems lag on small and mid-sized workloads,
+Fig.~\ref{fig:overhead} separates pure gate execution (solid curves) from
+preparation overhead (dashed curves). The contrast between the three
+architectures is sharp. In Rust, allocating the statevector buffer remains
+negligible relative to gate execution across both algorithms. Qiskit follows a
+different pattern: assembling and validating circuit objects scales steadily
+with circuit depth, consuming a substantial share of total runtime on deep
+Grover circuits even when Aer executes the underlying math in C++. PennyLane
+exhibits a third signature: its device and node setup stays remarkably flat
+across circuit sizes, showing that its small-circuit penalty arises chiefly
+from per-call Python dispatch rather than device instantiation. Practically,
+whenever a workflow builds thousands of distinct circuits inside a loop,
+object creation and dispatch overhead can quietly dominate total wall-clock
+time.
 
 \begin{figure*}[t]
   \includegraphics[width=0.90\textwidth]{fig2_overhead_curves.pdf}
   \caption{\label{fig:overhead}Pure-curve separation of gate execution (solid)
   from circuit construction and setup overhead (dashed) on a logarithmic scale
   for (a)~the QFT and (b)~Grover's search. Qiskit's build cost rises steadily
-  with circuit depth, PennyLane's stays flat near one millisecond, and Rust's
-  allocation cost remains negligible throughout.}
+  with circuit depth, PennyLane's stays nearly flat, and Rust's allocation
+  cost remains negligible throughout.}
 \end{figure*}
 
 \subsection{Does Native Rust Stay Ahead as Circuits Grow?}
 
-Figure~\ref{fig:speedup} reframes the comparison as a direct speedup ratio:
-how many times slower each Python-hosted stack is relative to the best Rust
-mode at the same qubit count. At two qubits, the gap looks astronomical---tens
-of thousands of times slower---solely because Python frameworks pay a fixed
-millisecond entry fee for a sub-microsecond problem. As qubit count rises,
-heavy linear algebra absorbs that entry fee and the curves drop steadily toward
-their true kernel-level ratio.
+Figure~\ref{fig:speedup} reframes runtime as a speedup ratio comparing each
+Python-hosted stack against the faster Rust mode at each qubit count. At the
+smallest sizes, the gap appears extreme solely because Python frameworks pay a
+fixed entry fee for an almost instantaneous problem. As register width grows,
+heavy linear algebra gradually amortizes that entry fee, pulling the curves
+downward toward their intrinsic kernel-level ratio.
 
 \begin{figure*}[t]
   \includegraphics[width=0.90\textwidth]{fig3_speedup_ratio.pdf}
   \caption{\label{fig:speedup}Speedup factor relative to the faster Rust mode
   (sequential or parallel) for (a)~the QFT and (b)~Grover's search. Every
-  configuration stays above the parity line ($1\times$) across the entire CPU
+  configuration stays above the parity line ($1\times$) across the tested CPU
   range, though compiled C++ engines close much of the gap at larger qubit
   counts.}
 \end{figure*}
 
-Crucially, however, the gap never vanishes within the 20-qubit CPU regime. At
-16-qubit QFT, sequential Rust is still about $7\times$ faster than PennyLane
-Lightning, roughly $27\times$ faster than Qiskit Aer, and nearly $57\times$
-faster than PennyLane's default engine. Even at 20-qubit QFT---where C++
-engines flex real multi-threaded SIMD muscle---parallel Rust still holds nearly
-a $3\times$ edge over both Qiskit Aer and PennyLane Lightning, and remains
-$24\times$--$38\times$ ahead of pure-Python backends. On 14-qubit Grover,
-sequential Rust beats both C++ competitors by more than $11\times$. The
-takeaway is nuanced: if you only simulate a handful of deep circuits using
-Qiskit Aer or PennyLane Lightning, their C++ engines are fast enough to be
-completely practical; if you need maximum throughput per CPU core or custom
-gate kernels, native Rust remains unmatched.
+Crucially, however, native Rust never loses its lead within the CPU regime.
+Pure-Python backends remain far behind even at the largest tested widths,
+while Qiskit Aer and PennyLane Lightning close most of the gap on deep QFT
+circuits thanks to optimized C++ kernels. Exact ratios and mean timings appear
+in Table~\ref{tab:key-numbers}. The verdict is therefore nuanced: if your goal
+is simulating a handful of deep circuits conveniently, compiled C++ backends
+inside Python are fast enough to be thoroughly practical; if you require
+maximum throughput per core or custom low-level kernels, native Rust remains
+unmatched.
 
 \subsection{Variational Workflows: Raw Speed vs.\ Productivity}
 
-Speed alone rarely decides the best tool for real research, and
-Fig.~\ref{fig:param} illustrates that trade-off honestly. We run a two-qubit
-variational optimization loop from one to a thousand steps, computing both the
-energy expectation and its exact analytic gradient at every iteration. Total
-runtime grows smoothly with step count [Fig.~\ref{fig:param}(a)], and the
-latency per individual step stays essentially flat [Fig.~\ref{fig:param}(b)].
-Here, sequential Rust finishes a full thousand optimization steps in less than
-half a millisecond---roughly four tenths of a microsecond per step. By
-comparison, Qiskit Statevector takes nearly three seconds, Qiskit Aer takes
-nearly six seconds, and PennyLane's default engine takes over twelve seconds
-(while Lightning, running full parameter-shift evaluations per step, crosses
-the 90-second cap beyond 100 steps).
+Raw execution speed rarely tells the whole story in day-to-day quantum
+research, and Fig.~\ref{fig:param} captures that trade-off directly. We run a
+compact variational optimization loop across increasing iteration counts,
+evaluating both the objective expectation and its exact analytic gradient at
+every step. Total runtime climbs smoothly with the number of steps
+[Fig.~\ref{fig:param}(a)], while mean latency per individual step remains
+essentially flat across every stack [Fig.~\ref{fig:param}(b)]. Compiled Rust
+races through the entire loop far faster than any Python-hosted rival because
+it avoids repeating dispatch overhead on every iteration; by contrast,
+Qiskit's engines and PennyLane's backends each carry a nearly constant
+per-step framework cost, with parameter-shift evaluation on Lightning proving
+substantially heavier than reverse-mode differentiation on PennyLane's default
+device.
 
 \begin{figure*}[t]
   \includegraphics[width=0.85\textwidth]{fig4_param_grad_comparison.pdf}
@@ -303,15 +292,14 @@ the 90-second cap beyond 100 steps).
   constant dispatch cost on every iteration.}
 \end{figure*}
 
-Yet calling Rust the universal winner for variational quantum algorithms would
-miss half the picture. In Rust, every observable and analytic gradient rule had
-to be derived and coded by hand. In PennyLane, the same gradient takes a single
-declarative line, letting researchers swap ans\"atze, cost functions, and
-optimizers in minutes rather than hours. Similarly, Qiskit shines the moment a
-researcher wants to compile that circuit onto noisy device topologies or run it
-directly on cloud quantum processors. Table~\ref{tab:key-numbers} brings all
-representative timings together, and Table~\ref{tab:decision} translates those
-findings into a clear rule of thumb for choosing the right stack.
+Yet declaring Rust the universal winner for variational algorithms would miss
+what researchers value most. In Rust, every observable and analytic gradient
+rule had to be derived and coded explicitly. In PennyLane, the same gradient
+requires only a concise declarative expression, enabling rapid iteration over
+ans\"atze, cost functions, and optimizers. Qiskit, in turn, becomes the clear
+choice the moment a circuit must be transpiled onto realistic hardware
+topologies or submitted to cloud quantum processors. Table~\ref{tab:decision}
+distills these complementary strengths into a concise selection guide.
 
 \begin{table*}[t]
 \caption{\label{tab:key-numbers}Representative mean total runtimes (ms) across
@@ -342,7 +330,7 @@ Variational (1000 steps)   & 0.4031  & \multicolumn{1}{c}{---} & 2861.42 & 5876.
 
 \begin{table*}[t]
 \caption{\label{tab:decision}Practical guide to choosing the best quantum
-simulation stack based on workload structure and qubit scale.}
+simulation stack based on workload structure and register scale.}
 \begin{ruledtabular}
 \begin{tabular}{lll}
 What you are building & Best choice & Why it wins here \\
@@ -360,23 +348,246 @@ Very large scale ($22$--$26$)     & GPU backends         & Video memory bandwidt
 
 There is no single ``best'' quantum simulator for every project---only the
 right match between a tool's architecture and your scientific goal. By
-grounding Rust, Qiskit, and PennyLane in the exact same first-principles
-mathematics and verifying their agreement near machine precision, we separated
-real algorithmic cost from software overhead. Sequential Rust is unbeatable
-when every microsecond counts on small or cache-resident circuits, and parallel
-Rust pulls ahead once statevectors grow large enough to keep multiple cores
-busy. Qiskit Aer and PennyLane Lightning recover much of that speed inside
-Python while unlocking mature circuit compilers, hardware access, and
-effortless automatic differentiation. Understanding those boundaries lets
+aligning Rust, Qiskit, and PennyLane on identical mathematical definitions and
+verifying their agreement near machine precision, we separated intrinsic
+algorithmic cost from framework overhead. Sequential Rust excels whenever
+registers remain cache-resident and call latency matters, while parallel Rust
+pulls ahead once statevectors grow large enough to keep multiple cores busy.
+Qiskit Aer and PennyLane Lightning recover much of that speed inside Python
+while delivering mature circuit compilers, hardware connectivity, and
+effortless automatic differentiation. Recognizing these boundaries lets
 researchers prototype freely in Python, compile confidently with Qiskit, and
-drop down to lean native Rust whenever raw simulation performance becomes the
-bottleneck.
+turn to lean native Rust whenever raw execution performance becomes the
+limiting factor.
 
 \begin{acknowledgments}
 The author gratefully acknowledges the assistance of Antigravity in developing
 and debugging the simulation and benchmarking code as well as in drafting,
 structuring, and refining this manuscript.
 \end{acknowledgments}
+
+\appendix
+
+\section{\label{app:bitwise}Bitwise Statevector Formulation and Endianness}
+
+An $n$-qubit pure state $\ket{\psi} \in (\mathbb{C}^2)^{\otimes n} \cong
+\mathbb{C}^{2^n}$ is expanded in the orthonormal computational basis as
+$\ket{\psi} = \sum_{x=0}^{N-1} a_x \ket{x}$ with $N = 2^n$ and normalization
+$\sum_{x=0}^{N-1} |a_x|^2 = 1$. In big-endian ordering, the top circuit wire
+$q_0$ represents the most significant bit (MSB) and the bottom wire $q_{n-1}$
+represents the least significant bit (LSB):
+\begin{equation}
+  x = \sum_{q=0}^{n-1} x_q\, 2^{n-1-q}, \qquad
+  \mathrm{mask}_q = 2^{n-1-q}.
+  \label{eq:app-be-idx}
+\end{equation}
+
+\subsection{In-Place Single-Qubit and Multi-Qubit Updates}
+
+Applying an arbitrary single-qubit unitary
+$U = \begin{bmatrix} u_{00} & u_{01} \\ u_{10} & u_{11} \end{bmatrix} \in U(2)$
+to qubit $q$ acts globally as $I^{\otimes q} \otimes U \otimes I^{\otimes (n-1-q)}$.
+Pairing every index $i_0$ whose $q$-th bit is $0$ with
+$i_1 = i_0 \oplus \mathrm{mask}_q$ partitions the statevector into $2^{n-1}$
+independent two-element updates:
+\begin{equation}
+  \begin{bmatrix} a'_{i_0} \\ a'_{i_1} \end{bmatrix}
+  =
+  \begin{bmatrix} u_{00} & u_{01} \\ u_{10} & u_{11} \end{bmatrix}
+  \begin{bmatrix} a_{i_0} \\ a_{i_1} \end{bmatrix},
+  \label{eq:app-bitwise-1q}
+\end{equation}
+lowering complexity from $O(4^n)$ matrix-vector multiplication to $O(2^n)$
+time with $O(1)$ auxiliary memory. Specialized kernels eliminate redundant
+multiplications by $0$ and $1$:
+\begin{align}
+  X:&\quad (a'_{i_0}, a'_{i_1}) = (a_{i_1}, a_{i_0}), \\
+  Y:&\quad (a'_{i_0}, a'_{i_1}) = (-i a_{i_1},\, i a_{i_0}), \\
+  Z:&\quad (a'_{i_0}, a'_{i_1}) = (a_{i_0},\, -a_{i_1}), \\
+  H:&\quad (a'_{i_0}, a'_{i_1}) = \tfrac{1}{\sqrt{2}}(a_{i_0} + a_{i_1},\,
+                                 a_{i_0} - a_{i_1}), \\
+  S:&\quad (a'_{i_0}, a'_{i_1}) = (a_{i_0},\, i a_{i_1}), \\
+  T:&\quad (a'_{i_0}, a'_{i_1}) = (a_{i_0},\, e^{i\pi/4} a_{i_1}), \\
+  R_k:&\quad (a'_{i_0}, a'_{i_1}) = (a_{i_0},\, e^{2\pi i / 2^k} a_{i_1}), \\
+  R_y(\theta):&\quad
+    \begin{cases}
+      a'_{i_0} = c\, a_{i_0} - s\, a_{i_1}, \\
+      a'_{i_1} = s\, a_{i_0} + c\, a_{i_1},
+    \end{cases}
+\end{align}
+where $c = \cos(\theta/2)$ and $s = \sin(\theta/2)$.
+
+For multi-qubit gates with masks $m_c = \mathrm{mask}_c$ and
+$m_t = \mathrm{mask}_t$:
+\begin{itemize}
+  \item $\mathrm{CNOT}_{c\to t}$: swap $a_i \leftrightarrow a_{i \oplus m_t}$
+        for all $i$ with $(i \mathbin{\&} m_c) \neq 0$ and
+        $(i \mathbin{\&} m_t) = 0$.
+  \item $CZ$: negate $a_i \mapsto -a_i$ whenever
+        $(i \mathbin{\&} (m_c \mid m_t)) = (m_c \mid m_t)$.
+  \item $CR_k$: multiply $a_i \mapsto e^{2\pi i/2^k} a_i$ whenever both
+        control and target bits are $1$.
+  \item $MCZ$: negate $a_i \mapsto -a_i$ when all control and target bits are
+        $1$; on the full $n$-qubit register this updates only
+        $a_{2^n - 1} \mapsto -a_{2^n - 1}$.
+  \item $\mathrm{SWAP}_{p,q}$: swap $a_i \leftrightarrow a_{i \oplus m_p \oplus m_q}$
+        for indices with bit $p$ equal to $0$ and bit $q$ equal to $1$. This
+        equals three CNOT gates since, on any basis state $\ket{a,b}$,
+        \begin{align}
+          \ket{a,b}
+          &\xrightarrow{\mathrm{CNOT}_{0\to 1}} \ket{a, a\oplus b} \nonumber \\
+          &\xrightarrow{\mathrm{CNOT}_{1\to 0}} \ket{b, a\oplus b}
+           \xrightarrow{\mathrm{CNOT}_{0\to 1}} \ket{b, a}.
+        \end{align}
+\end{itemize}
+
+\subsection{Endianness Alignment Operator}
+
+Because Qiskit indexes basis states in little-endian order
+($x_{\mathrm{LE}} = \sum_{q=0}^{n-1} x_q 2^q$), exact amplitude equivalence
+with big-endian simulators is restored by the involutive bit-reversal
+permutation $P_{\mathrm{rev}}^{(n)}$:
+\begin{equation}
+  \begin{aligned}
+    a^{\mathrm{BE}}_x &= a^{\mathrm{LE}}_{\mathrm{rev}_n(x)}, \\
+    \mathrm{rev}_n\!\Bigl(\sum_{q=0}^{n-1} x_q\, 2^{n-1-q}\Bigr)
+    &= \sum_{q=0}^{n-1} x_q\, 2^q.
+  \end{aligned}
+  \label{eq:app-bitrev}
+\end{equation}
+
+\section{\label{app:circuits}Benchmark Algorithms and Quantum Circuits}
+
+\subsection{Bell States (EPR Pairs)}
+
+Applying a Hadamard gate to $q_0$ followed by $\mathrm{CNOT}_{0\to 1}$ maps
+each computational basis input $\ket{x,y}$ ($x,y \in \{0,1\}$) to an
+orthonormal maximally entangled Bell state:
+\begin{equation}
+  \begin{aligned}
+    \mathrm{CNOT}_{0\to 1}(H \otimes I)\ket{x,y}
+    &= \frac{\ket{0,y} + (-1)^x \ket{1, y\oplus 1}}{\sqrt{2}} \\
+    &\equiv \ket{\beta_{xy}}.
+  \end{aligned}
+  \label{eq:app-bell}
+\end{equation}
+Figure~\ref{fig:app-bell} shows the corresponding circuit.
+
+\begin{figure}[h]
+  \centering
+  \begin{quantikz}[row sep=0.4cm, column sep=0.7cm]
+    \lstick{$\ket{x}$} & \gate{H} & \ctrl{1} & \rstick[2]{$\ket{\beta_{xy}}$}\qw \\
+    \lstick{$\ket{y}$} & \qw      & \targ{}  & \qw
+  \end{quantikz}
+  \caption{\label{fig:app-bell}Bell-state preparation circuit.}
+\end{figure}
+
+\subsection{Grover's Search Algorithm}
+
+For a database of size $N = 2^n$ with $M = 1$ marked target $x^*$, the register
+is initialized in the uniform superposition
+$\ket{\psi_0} = H^{\otimes n}\ket{0}^{\otimes n} = N^{-1/2}\sum_{x=0}^{N-1}\ket{x}$.
+Each Grover step composes the phase oracle
+\begin{equation}
+  \begin{aligned}
+    O &= I - 2\ketbra{x^*}{x^*} \\
+      &= \Bigl(\bigotimes_{q=0}^{n-1} X^{1-x^*_q}\Bigr) MCZ
+         \Bigl(\bigotimes_{q=0}^{n-1} X^{1-x^*_q}\Bigr)
+  \end{aligned}
+\end{equation}
+with the diffusion reflection (up to global phase $-1$)
+\begin{equation}
+  \begin{aligned}
+    -D &= I - 2\ketbra{\psi_0}{\psi_0} \\
+       &= H^{\otimes n} X^{\otimes n} (MCZ) X^{\otimes n} H^{\otimes n}.
+  \end{aligned}
+\end{equation}
+In the two-dimensional subspace spanned by non-solution and solution basis
+states with $\sin(\theta/2) = \sqrt{M/N}$, each iteration rotates the state
+by angle $\theta$, yielding target probability
+$P_{\mathrm{target}}(k) = \sin^2\!\bigl((2k+1)\theta/2\bigr)$ after $k$ steps
+and optimal iteration count
+\begin{equation}
+  R = \left\lfloor \frac{\pi}{4}\sqrt{\frac{N}{M}} \right\rfloor
+  \xrightarrow{M=1} \left\lfloor \frac{\pi}{4}\sqrt{2^n} \right\rfloor.
+\end{equation}
+Figure~\ref{fig:app-grover} illustrates the circuit for $n=3$ qubits.
+
+\begin{figure}[h]
+  \centering
+  \resizebox{\columnwidth}{!}{
+  \begin{quantikz}[row sep=0.35cm, column sep=0.38cm]
+    \lstick{$\ket{0}$} & \gate{H} & \gate[3]{O} & \gate{H} & \gate{X} & \ctrl{2} & \gate{X} & \gate{H} & \meter{} \\
+    \lstick{$\ket{0}$} & \gate{H} &             & \gate{H} & \gate{X} & \ctrl{1} & \gate{X} & \gate{H} & \meter{} \\
+    \lstick{$\ket{0}$} & \gate{H} &             & \gate{H} & \gate{X} & \gate{Z} & \gate{X} & \gate{H} & \meter{}
+  \end{quantikz}}
+  \caption{\label{fig:app-grover}Three-qubit Grover circuit; the oracle $O$
+  and diffuser $-D$ block repeats $R$ times.}
+\end{figure}
+
+\subsection{Quantum Fourier Transform (QFT)}
+
+The QFT maps a computational basis state $\ket{j} = \ket{j_1 j_2 \dots j_n}$
+($j_1$ = MSB) to
+\begin{align}
+  \mathrm{QFT}\ket{j}
+  &= \frac{1}{\sqrt{2^n}} \sum_{k=0}^{2^n-1} e^{2\pi i j k / 2^n}\ket{k} \nonumber \\
+  &= \frac{1}{2^{n/2}}
+     \bigl(\ket{0} + e^{2\pi i\,0.j_n}\ket{1}\bigr)
+     \otimes \cdots \nonumber \\
+  &\quad \otimes
+     \bigl(\ket{0} + e^{2\pi i\,0.j_1\dots j_n}\ket{1}\bigr),
+\end{align}
+using binary fractions $0.j_l\dots j_m = \sum_{r=l}^{m} j_r 2^{-(r-l+1)}$.
+This factorization decomposes into $n$ Hadamard gates, $n(n-1)/2$
+controlled-phase gates $CR_k$, and $\lfloor n/2 \rfloor$ final SWAP gates
+($\Theta(n^2)$ total gates), as drawn for $n=4$ in Fig.~\ref{fig:app-qft}.
+
+\begin{figure}[h]
+  \centering
+  \resizebox{\columnwidth}{!}{
+  \begin{quantikz}[row sep=0.35cm, column sep=0.32cm]
+    \lstick{$\ket{j_1}$} & \gate{H} & \gate{R_2} & \gate{R_3} & \gate{R_4} & \qw      & \qw        & \qw        & \qw      & \qw        & \qw      & \swap{3} & \qw \\
+    \lstick{$\ket{j_2}$} & \qw      & \ctrl{-1}  & \qw        & \qw        & \gate{H} & \gate{R_2} & \gate{R_3} & \qw      & \qw        & \qw      & \qw      & \swap{1} \\
+    \lstick{$\ket{j_3}$} & \qw      & \qw        & \ctrl{-2}  & \qw        & \qw      & \ctrl{-1}  & \qw        & \gate{H} & \gate{R_2} & \qw      & \qw      & \targX{} \\
+    \lstick{$\ket{j_4}$} & \qw      & \qw        & \qw        & \ctrl{-3}  & \qw      & \qw        & \ctrl{-2}  & \qw      & \ctrl{-1}  & \gate{H} & \targX{} & \qw
+  \end{quantikz}}
+  \caption{\label{fig:app-qft}Four-qubit QFT circuit in big-endian ordering
+  with controlled-phase rotations $R_k = \diag(1, e^{2\pi i/2^k})$ and final
+  SWAP layer.}
+\end{figure}
+
+\subsection{Variational Circuit and Parameter-Shift Rule}
+
+The parameterized benchmark circuit (Fig.~\ref{fig:app-param}) prepares
+\begin{equation}
+  \begin{aligned}
+    \ket{\psi(\theta)} &= \mathrm{CNOT}_{0\to 1}\bigl(R_y(\theta)\otimes I\bigr)\ket{00} \\
+                       &= \cos\frac{\theta}{2}\ket{00} + \sin\frac{\theta}{2}\ket{11}.
+  \end{aligned}
+\end{equation}
+Because $\ket{\psi(\theta)}$ stays within the even-parity subspace,
+$E_{ZZ}(\theta) = \expval{\psi(\theta)}{Z_0 \otimes Z_1} = 1$ with
+$\partial_\theta E_{ZZ} = 0$. Adding the local observable gives the
+non-trivial expectation
+$E_{Z_0}(\theta) = \expval{\psi(\theta)}{Z_0 \otimes I} = \cos\theta$ with
+$\partial_\theta E_{Z_0} = -\sin\theta$. For any Pauli-generated rotation
+$R_y(\theta) = \exp(-i\theta Y/2)$, the exact derivative is evaluated via the
+parameter-shift rule:
+\begin{equation}
+  \frac{\partial E}{\partial \theta}
+  = \frac{1}{2}\left[E\!\left(\theta + \frac{\pi}{2}\right)
+  - E\!\left(\theta - \frac{\pi}{2}\right)\right].
+\end{equation}
+
+\begin{figure}[h]
+  \centering
+  \begin{quantikz}[row sep=0.4cm, column sep=0.7cm]
+    \lstick{$\ket{0}$} & \gate{R_y(\theta)} & \ctrl{1} & \rstick[2]{$\ket{\psi(\theta)}$}\qw \\
+    \lstick{$\ket{0}$} & \qw                & \targ{}  & \qw
+  \end{quantikz}
+  \caption{\label{fig:app-param}Two-qubit parameterized variational circuit.}
+\end{figure}
 
 \bibliography{references}
 
